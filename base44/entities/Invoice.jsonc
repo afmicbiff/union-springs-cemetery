@@ -84,7 +84,7 @@
           }
         },
         {
-          "member_id": "{{user.member_id}}"
+          "data.member_email": "{{user.email}}"
         }
       ]
     },

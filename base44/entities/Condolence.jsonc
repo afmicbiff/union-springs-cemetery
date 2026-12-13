@@ -30,7 +30,7 @@
     "create": {
       "created_by": "{{user.email}}"
     },
-    "read": {},
+    "read": null,
     "update": {
       "user_condition": {
         "role": "admin"

@@ -106,11 +106,13 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "user"
           }
         },
         {
-          "assignee_id": "{{user.employee_id}}"
+          "user_condition": {
+            "role": "admin"
+          }
         }
       ]
     },

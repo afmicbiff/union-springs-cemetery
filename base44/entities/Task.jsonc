@@ -119,14 +119,13 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "user"
           }
         },
         {
-          "assignee_id": "{{user.employee_id}}"
-        },
-        {
-          "member_id": "{{user.member_id}}"
+          "user_condition": {
+            "role": "admin"
+          }
         }
       ]
     },
@@ -134,14 +133,13 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "user"
           }
         },
         {
-          "assignee_id": "{{user.employee_id}}"
-        },
-        {
-          "member_id": "{{user.member_id}}"
+          "user_condition": {
+            "role": "admin"
+          }
         }
       ]
     },

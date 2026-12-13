@@ -193,7 +193,7 @@
           }
         },
         {
-          "email_primary": "{{user.email}}"
+          "data.email_primary": "{{user.email}}"
         }
       ]
     },
@@ -205,7 +205,7 @@
           }
         },
         {
-          "email_primary": "{{user.email}}"
+          "data.email_primary": "{{user.email}}"
         }
       ]
     },
@@ -217,7 +217,7 @@
           }
         },
         {
-          "email_primary": "{{user.email}}"
+          "data.email_primary": "{{user.email}}"
         }
       ]
     },

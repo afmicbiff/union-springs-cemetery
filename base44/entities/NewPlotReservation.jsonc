@@ -157,7 +157,7 @@
           }
         },
         {
-          "requester_email": "{{user.email}}"
+          "data.requester_email": "{{user.email}}"
         }
       ]
     },
@@ -169,7 +169,7 @@
           }
         },
         {
-          "requester_email": "{{user.email}}"
+          "data.requester_email": "{{user.email}}"
         }
       ]
     },

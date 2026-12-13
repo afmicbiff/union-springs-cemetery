@@ -32,11 +32,20 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "is_authenticated": true
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
-    "read": {},
+    "read": null,
     "update": {
       "user_condition": {
         "role": "admin"

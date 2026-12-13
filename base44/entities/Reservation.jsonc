@@ -49,7 +49,7 @@
           }
         },
         {
-          "owner_email": "{{user.email}}"
+          "data.owner_email": "{{user.email}}"
         }
       ]
     },

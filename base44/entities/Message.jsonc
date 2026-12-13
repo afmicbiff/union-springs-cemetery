@@ -58,7 +58,7 @@
           }
         },
         {
-          "sender_email": "{{user.email}}"
+          "data.sender_email": "{{user.email}}"
         }
       ]
     },
@@ -70,10 +70,10 @@
           }
         },
         {
-          "sender_email": "{{user.email}}"
+          "data.sender_email": "{{user.email}}"
         },
         {
-          "recipient_email": "{{user.email}}"
+          "data.recipient_email": "{{user.email}}"
         }
       ]
     },
@@ -85,14 +85,7 @@
           }
         },
         {
-          "$and": [
-            {
-              "is_read": false
-            },
-            {
-              "recipient_email": "{{user.email}}"
-            }
-          ]
+          "data.recipient_email": "{{user.email}}"
         }
       ]
     },

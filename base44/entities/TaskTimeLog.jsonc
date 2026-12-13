@@ -33,25 +33,20 @@
       "$or": [
         {
           "user_condition": {
-            "role": "admin"
+            "role": "user"
           }
         },
-        {
-          "employee_id": "{{user.employee_id}}"
-        }
-      ]
-    },
-    "read": {
-      "$or": [
         {
           "user_condition": {
             "role": "admin"
           }
-        },
-        {
-          "employee_id": "{{user.employee_id}}"
         }
       ]
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
       "user_condition": {
