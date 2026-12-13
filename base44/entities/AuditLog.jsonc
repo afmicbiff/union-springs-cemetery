@@ -1,0 +1,72 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "The type of action performed (e.g., create, update, delete, export, dismiss)"
+    },
+    "entity_type": {
+      "type": "string",
+      "description": "The type of entity affected (e.g., Task, Event, Employee, Plot, Notification)"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "The ID of the affected entity"
+    },
+    "details": {
+      "type": "string",
+      "description": "Human-readable description of the action"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional structured data about the change (e.g., diffs)",
+      "default": {}
+    },
+    "performed_by": {
+      "type": "string",
+      "description": "Email of the user who performed the action"
+    },
+    "ip_address": {
+      "type": "string",
+      "description": "IP address of the user (if available)"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "action",
+    "entity_type",
+    "performed_by",
+    "timestamp"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

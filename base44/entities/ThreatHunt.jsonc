@@ -1,0 +1,188 @@
+{
+  "name": "ThreatHunt",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "hypothesis": {
+      "type": "string",
+      "description": "The threat hypothesis being investigated"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "completed",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    "hunt_type": {
+      "type": "string",
+      "enum": [
+        "manual_query",
+        "anomaly_detection",
+        "ioc_sweep",
+        "behavior_analysis"
+      ],
+      "default": "manual_query"
+    },
+    "query_config": {
+      "type": "object",
+      "properties": {
+        "data_source": {
+          "type": "string",
+          "enum": [
+            "security_events",
+            "endpoints",
+            "endpoint_events",
+            "all"
+          ]
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "equals",
+                  "contains",
+                  "gt",
+                  "lt",
+                  "gte",
+                  "lte",
+                  "in",
+                  "not_equals",
+                  "regex"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "time_range_hours": {
+          "type": "integer",
+          "default": 24
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity_min": {
+          "type": "string",
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        }
+      },
+      "default": {}
+    },
+    "anomaly_config": {
+      "type": "object",
+      "properties": {
+        "baseline_days": {
+          "type": "integer",
+          "default": 7
+        },
+        "deviation_threshold": {
+          "type": "number",
+          "default": 2.0
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "default": {}
+    },
+    "mitre_techniques": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "MITRE ATT&CK techniques being hunted"
+    },
+    "findings_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_run": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "interval_hours": {
+          "type": "integer",
+          "default": 24
+        }
+      },
+      "default": {}
+    },
+    "created_by": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "name",
+    "hypothesis"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

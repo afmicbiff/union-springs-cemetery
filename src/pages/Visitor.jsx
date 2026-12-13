@@ -116,7 +116,7 @@ const VisitorPage = memo(function VisitorPage() {
               title="Contact"
               footer={
                 <nav className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 sm:gap-4 mt-auto text-xs sm:text-sm" aria-label="Quick links">
-                  <Link to={createPageUrl('Plots')} className="text-red-700 font-semibold uppercase tracking-widest hover:text-red-800 active:scale-95 transition-transform touch-manipulation">
+                  <Link to="/OldPlotsAndMap" className="text-red-700 font-semibold uppercase tracking-widest hover:text-red-800 active:scale-95 transition-transform touch-manipulation">
                     Old Cemetery Plots
                   </Link>
                   <span className="text-stone-300 hidden sm:inline" aria-hidden="true">|</span>

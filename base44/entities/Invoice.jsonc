@@ -1,0 +1,102 @@
+{
+  "name": "Invoice",
+  "type": "object",
+  "properties": {
+    "invoice_number": {
+      "type": "string",
+      "description": "Unique invoice identifier"
+    },
+    "member_id": {
+      "type": "string",
+      "description": "ID of the member"
+    },
+    "member_email": {
+      "type": "string",
+      "description": "Email of the member for notifications"
+    },
+    "reservation_id": {
+      "type": "string",
+      "description": "Optional link to a reservation"
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title of the invoice"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of services/items"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Total amount due"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Paid",
+        "Overdue",
+        "Cancelled"
+      ],
+      "default": "Pending"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "Check",
+        "Cash",
+        "Credit Card",
+        "Transfer",
+        "Other"
+      ],
+      "description": "Method used for payment"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Internal or additional notes"
+    }
+  },
+  "required": [
+    "invoice_number",
+    "member_id",
+    "amount",
+    "due_date"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "member_id": "{{user.member_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

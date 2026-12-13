@@ -1,0 +1,86 @@
+{
+  "name": "ImageUsage",
+  "type": "object",
+  "properties": {
+    "image_id": {
+      "type": "string",
+      "description": "ID of the Image entity"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where this usage was recorded (e.g., ImageManager, ImageDetailDialog, external)",
+      "default": "external"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "copy_url",
+        "copy_html",
+        "download_webp",
+        "download_jpeg",
+        "pixel",
+        "other"
+      ],
+      "description": "What happened"
+    },
+    "page_or_component": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Page or component name if known"
+    },
+    "referrer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Referrer URL or path when available"
+    },
+    "user_agent": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "User-Agent header when tracked via pixel"
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional free-form note/context"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time the usage was recorded"
+    }
+  },
+  "required": [
+    "image_id",
+    "action"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "BlockedIP",
+  "type": "object",
+  "properties": {
+    "ip_address": {
+      "type": "string",
+      "description": "IPv4/IPv6 address"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "blocked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC timestamp until the block is active"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "ip_address",
+    "blocked_until"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

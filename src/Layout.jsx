@@ -237,9 +237,9 @@ export default function Layout({ children }) {
   const navItems = useMemo(() => [
     { label: 'Home', path: '/', icon: Home },
     { label: 'Plan Your Visit', path: '/Visitor', icon: Calendar },
-    { label: 'Deceased Search', path: '/search', icon: Search },
+    { label: 'Find a Loved One', path: '/Search', icon: Search },
     { 
-      label: 'Cemetery Plots & Maps', 
+      label: 'Plots & Maps', 
       path: '/OldPlotsAndMap', 
       icon: Map,
       isDropdown: true,
@@ -248,7 +248,8 @@ export default function Layout({ children }) {
         { label: 'New Plots', path: '/NewPlots', icon: Map }
       ]
     },
-    { label: 'Services', path: '/services', icon: Info },
+    { label: 'Services', path: '/Services', icon: Info },
+    { label: 'Contact', path: '/Contact', icon: Users },
     { 
     label: 'Admin Dashboard', 
     path: '/admin', 
@@ -258,7 +259,7 @@ export default function Layout({ children }) {
     { label: 'Administrators', path: '/admin', icon: LayoutDashboard },
     { label: 'Employee Portal', path: '/Employees', icon: Users },
     { label: 'Member Portal', path: '/MemberPortal', icon: UserCircle },
-    { label: 'Principle Portal', path: '/PrinciplePortal', icon: UserCircle },
+
 
     { label: 'Advanced Reports', path: '/Reports', icon: BarChart2 },
     { label: 'Security Dashboard', path: '/SecurityDashboard', icon: Activity },
@@ -270,9 +271,11 @@ export default function Layout({ children }) {
 
   const navItemsFiltered = useMemo(() => navItems.map((item) => {
     if (item.label === 'Admin Dashboard' && item.items) {
-      const adminOnly = ['Performance Dashboard', 'Advanced Reports', 'Image Management', 'Security Dashboard', 'Board Members & Employees'];
-      const items = isAdminUser ? item.items : item.items.filter((s) => !adminOnly.includes(s.label));
-      return { ...item, items };
+      if (isAdminUser) return item;
+      return { ...item, label: 'Portals', items: [
+        item.items.find(s => s.path === '/MemberPortal'),
+        { label: 'Staff Sign In', path: '/admin', icon: Lock }
+      ] };
     }
     return item;
   }), [isAdminUser]);
@@ -354,12 +357,13 @@ export default function Layout({ children }) {
           display: none;
         }
       `}</style>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-background focus:p-3">Skip to main content</a>
       {/* Header */}
       <header className="bg-stone-900 text-stone-100 shadow-md sticky top-0 z-50 border-b-4 border-teal-700">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 sm:h-20">
             {/* Logo / Title */}
-            <Link to={createPageUrl('Home')} className="flex items-center gap-3">
+            <Link to="/" className="flex items-center gap-3">
 
               <picture className="shrink-0">
                 <source srcSet="https://base44.app/api/apps/693cd1f0c20a0662b5f281d5/files/public/693cd1f0c20a0662b5f281d5/dfd4d861f_img-1767265605524.webp" type="image/webp" />
@@ -373,11 +377,11 @@ export default function Layout({ children }) {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex space-x-4">
+            <nav aria-label="Main navigation" className="hidden lg:flex gap-1 xl:gap-3">
               {navItemsFiltered.map((item) => (
                 item.isDropdown ? (
                   <DropdownMenu key={item.label}>
-                    <DropdownMenuTrigger className={`flex items-center gap-1.5 px-2 py-1.5 text-sm rounded-md transition-all duration-300 hover:text-teal-400 focus:outline-none ${
+                    <DropdownMenuTrigger className={`flex items-center gap-1.5 px-2 py-1.5 text-sm rounded-md transition-all duration-300 hover:text-teal-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-400 ${
                                                 (item.items && item.items.some((subItem) => location.pathname === subItem.path)) ? 'bg-teal-700 text-white font-semibold shadow-md' : 'text-stone-300 hover:text-white'
                                               }`}>
                                                 <item.icon className="w-3.5 h-3.5" />
@@ -412,7 +416,7 @@ export default function Layout({ children }) {
 
             {/* Mobile Menu Button - optimized for touch */}
             <button
-              className="md:hidden p-2 rounded-md text-stone-300 active:bg-stone-700 touch-manipulation"
+              className="lg:hidden p-2 rounded-md text-stone-300 active:bg-stone-700 touch-manipulation"
               onClick={toggleMobileMenu}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
@@ -424,9 +428,10 @@ export default function Layout({ children }) {
 
         {/* Mobile Navigation - GPU-accelerated slide animation */}
         <div 
-          className={`md:hidden bg-stone-900 border-t border-stone-800 overflow-hidden transition-all duration-200 ease-out ${
+          className={`lg:hidden bg-stone-900 border-t border-stone-800 overflow-hidden transition-all duration-200 ease-out ${
             isMobileMenuOpen ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0'
           }`}
+          hidden={!isMobileMenuOpen}
           style={{ willChange: 'max-height, opacity' }}
         >
           <nav className="px-2 pt-2 pb-3 space-y-1 overflow-y-auto max-h-[70vh]" aria-label="Mobile navigation">
@@ -442,7 +447,7 @@ export default function Layout({ children }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col scroll-mt-24">
         <div className="max-w-[1240px] mx-auto w-full flex-1 flex flex-col">
           {children}
         </div>
@@ -472,17 +477,17 @@ export default function Layout({ children }) {
             <div className="mt-4 space-y-4">
               <div>
                 <p className="text-stone-200 font-medium">Darrell Clendennen</p>
-                <p>Phone: (540) 760-8863</p>
+                <p>Phone: <a href="tel:+15407608863" className="hover:underline">(540) 760-8863</a></p>
                 <p>Email: <a href="mailto:clencsm@yahoo.com" className="text-teal-400 hover:text-teal-300">clencsm@yahoo.com</a></p>
               </div>
               <div>
                 <p className="text-stone-200 font-medium">RD Teutsch</p>
-                <p>Phone: (318) 846-2201</p>
+                <p>Phone: <a href="tel:+13188462201" className="hover:underline">(318) 846-2201</a></p>
                 <p>Email: <a href="mailto:royteutsch@yahoo.com" className="text-teal-400 hover:text-teal-300">royteutsch@yahoo.com</a></p>
               </div>
               <div>
                 <p className="text-stone-200 font-medium">General Inquiries</p>
-                <p>Email: <Link to={createPageUrl('MemberPortal?tab=messages')} className="text-teal-400 hover:text-teal-300">office@unionsprings.com</Link></p>
+                <Link to="/Contact" className="text-teal-400 hover:underline">Contact the cemetery</Link>
               </div>
             </div>
           </div>
@@ -536,11 +541,7 @@ export default function Layout({ children }) {
                           )}
                         </div>
                       ))}
-                      <div className="col-span-1 sm:col-span-2 pt-4 mt-2 border-t border-stone-200">
-                        <Link to={createPageUrl('Contact')} className="font-semibold text-stone-800 hover:text-teal-700 flex items-center gap-2 hover:underline">
-                          <Info className="w-4 h-4 text-teal-600" /> Contact Us
-                        </Link>
-                      </div>
+
                   </div>
                 </DialogContent>
               </Dialog>

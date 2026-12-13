@@ -1,0 +1,115 @@
+{
+  "name": "Deceased",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string"
+    },
+    "middle_name": {
+      "type": "string",
+      "description": "Middle name"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "family_name": {
+      "type": "string",
+      "description": "Family name or Maiden name"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date"
+    },
+    "date_of_death": {
+      "type": "string",
+      "format": "date"
+    },
+    "obituary": {
+      "type": "string",
+      "description": "Full text of the obituary"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "plot_location": {
+      "type": "string",
+      "description": "Section-Row-Number or Row-Grave"
+    },
+    "veteran_status": {
+      "type": "boolean",
+      "default": false
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Photo of the person or headstone"
+    },
+    "burial_type": {
+      "type": "string",
+      "enum": [
+        "Casket",
+        "Urn"
+      ],
+      "default": "Casket"
+    },
+    "container_type": {
+      "type": "string",
+      "enum": [
+        "None",
+        "Liner",
+        "Vault"
+      ],
+      "default": "None"
+    },
+    "interment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "first_name",
+    "last_name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

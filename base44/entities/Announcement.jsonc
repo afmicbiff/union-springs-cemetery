@@ -1,0 +1,47 @@
+{
+  "name": "Announcement",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Title of the announcement"
+    },
+    "content": {
+      "type": "string",
+      "description": "Main text of the announcement"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the announcement"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the announcement is visible"
+    }
+  },
+  "required": [
+    "title",
+    "content",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

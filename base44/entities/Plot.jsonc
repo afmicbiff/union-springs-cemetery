@@ -1,0 +1,157 @@
+{
+  "name": "Plot",
+  "type": "object",
+  "properties": {
+    "section": {
+      "type": "string",
+      "description": "Cemetery Section (e.g. North, South, or derived from Row)"
+    },
+    "row_number": {
+      "type": "string"
+    },
+    "plot_number": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Available",
+        "Reserved",
+        "Occupied",
+        "Veteran",
+        "Unavailable",
+        "Unknown",
+        "Not Usable"
+      ],
+      "default": "Available"
+    },
+    "first_name": {
+      "type": "string",
+      "description": "Occupant First Name"
+    },
+    "last_name": {
+      "type": "string",
+      "description": "Occupant Last Name"
+    },
+    "family_name": {
+      "type": "string",
+      "description": "Family Name / Owner"
+    },
+    "birth_date": {
+      "type": "string",
+      "description": "MM/DD/YYYY or YYYY-MM-DD"
+    },
+    "death_date": {
+      "type": "string",
+      "description": "MM/DD/YYYY or YYYY-MM-DD"
+    },
+    "donation_amount": {
+      "type": "number",
+      "description": "Suggested donation amount for reservation"
+    },
+    "capacity": {
+      "type": "number",
+      "default": 1,
+      "description": "Maximum number of burials"
+    },
+    "current_occupancy": {
+      "type": "number",
+      "default": 0
+    },
+    "burial_type": {
+      "type": "string",
+      "enum": [
+        "Casket",
+        "Urn"
+      ],
+      "default": "Casket",
+      "description": "Selected burial type for this plot"
+    },
+    "burial_type_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Casket",
+          "Urn"
+        ]
+      },
+      "default": [
+        "Casket",
+        "Urn"
+      ],
+      "description": "Allowed burial types for this plot"
+    },
+    "container_type": {
+      "type": "string",
+      "enum": [
+        "None",
+        "Concrete",
+        "Metal"
+      ],
+      "default": "None",
+      "description": "Selected container type/requirement"
+    },
+    "liner_vault_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "None",
+          "Concrete",
+          "Metal"
+        ]
+      },
+      "default": [
+        "None",
+        "Concrete",
+        "Metal"
+      ],
+      "description": "Allowed container types"
+    },
+    "last_maintained": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "Public URL to occupant or headstone photo"
+    },
+    "photo_url_small": {
+      "type": "string",
+      "description": "Optimized small image (~320w) for mobile/tooltips"
+    },
+    "photo_url_medium": {
+      "type": "string",
+      "description": "Optimized medium image (~640w) for mid-size displays"
+    },
+    "photo_url_large": {
+      "type": "string",
+      "description": "Optimized large image (~1024w) for larger screens"
+    }
+  },
+  "required": [
+    "plot_number"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

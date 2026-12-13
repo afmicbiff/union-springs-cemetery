@@ -1,0 +1,67 @@
+{
+  "name": "TaskTimeLog",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "description": "The task this log belongs to"
+    },
+    "employee_id": {
+      "type": "string",
+      "description": "The employee who performed the work"
+    },
+    "minutes": {
+      "type": "integer",
+      "description": "Time spent in minutes"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of work done"
+    },
+    "logged_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "task_id",
+    "minutes",
+    "employee_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "employee_id": "{{user.employee_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "employee_id": "{{user.employee_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

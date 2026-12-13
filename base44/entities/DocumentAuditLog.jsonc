@@ -1,0 +1,63 @@
+{
+  "name": "DocumentAuditLog",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "upload",
+        "delete",
+        "categorize",
+        "set_expiration",
+        "clear_expiration",
+        "sign",
+        "new_version"
+      ],
+      "description": "Type of action performed on document"
+    },
+    "document_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "member_name": {
+      "type": "string"
+    },
+    "performed_by": {
+      "type": "string",
+      "description": "Email of user who performed the action (admin or member)"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "details": {
+      "type": "string",
+      "description": "Extra info such as filename, category, expiration changes"
+    }
+  },
+  "required": [
+    "action",
+    "document_id",
+    "timestamp"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Condolence",
+  "type": "object",
+  "properties": {
+    "deceased_id": {
+      "type": "string",
+      "description": "ID of the deceased person"
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "relation": {
+      "type": "string",
+      "description": "Relationship to the deceased (e.g., Friend, Family)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "deceased_id",
+    "author_name",
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

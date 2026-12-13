@@ -1,0 +1,109 @@
+{
+  "name": "NewPlot",
+  "type": "object",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "Reference to ImportBatch id"
+    },
+    "section": {
+      "type": "string"
+    },
+    "row_number": {
+      "type": "string"
+    },
+    "plot_number": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Available",
+        "Pending Reservation",
+        "Reserved",
+        "Occupied",
+        "Veteran",
+        "Unavailable",
+        "Unknown",
+        "Not Usable"
+      ],
+      "default": "Available",
+      "description": "Current availability status of the plot"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "family_name": {
+      "type": "string"
+    },
+    "birth_date": {
+      "type": "string",
+      "description": "Date as provided in the file"
+    },
+    "death_date": {
+      "type": "string",
+      "description": "Date as provided in the file"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "matched_plot_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Existing Plot id if a match was found"
+    },
+    "action_taken": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "skipped"
+      ],
+      "description": "Result of processing this row"
+    },
+    "error": {
+      "type": "string",
+      "description": "Any error during processing"
+    },
+    "raw_row": {
+      "type": "object",
+      "default": {}
+    },
+    "reservation_expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional expiry date for the reservation hold"
+    },
+    "assigned_admin_email": {
+      "type": "string",
+      "description": "Email of the admin responsible for this plot's reservation"
+    }
+  },
+  "required": [
+    "batch_id",
+    "action_taken"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

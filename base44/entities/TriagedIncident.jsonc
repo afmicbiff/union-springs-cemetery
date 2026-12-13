@@ -1,0 +1,173 @@
+{
+  "name": "TriagedIncident",
+  "type": "object",
+  "properties": {
+    "security_event_id": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "critical_incident",
+        "high_priority",
+        "requires_investigation",
+        "monitor",
+        "low_risk",
+        "false_positive"
+      ]
+    },
+    "category_label": {
+      "type": "string",
+      "description": "Human-readable category name"
+    },
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "TriageRule that matched, or null if AI-triaged"
+    },
+    "rule_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "triage_method": {
+      "type": "string",
+      "enum": [
+        "rule",
+        "ai",
+        "manual"
+      ],
+      "default": "rule"
+    },
+    "confidence_score": {
+      "type": "number",
+      "description": "0-100 confidence in triage decision"
+    },
+    "reasoning": {
+      "type": "string",
+      "description": "Why this category was assigned"
+    },
+    "investigation_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "documentation_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "ai_analysis": {
+      "type": "object",
+      "properties": {
+        "threat_assessment": {
+          "type": "string"
+        },
+        "potential_impact": {
+          "type": "string"
+        },
+        "recommended_actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_mitre_techniques": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "default": {}
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "acknowledged",
+        "investigating",
+        "resolved",
+        "escalated",
+        "closed"
+      ],
+      "default": "new"
+    },
+    "assigned_to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sla_due_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "acknowledged_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "resolved_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "event_snapshot": {
+      "type": "object",
+      "default": {},
+      "description": "Copy of key event data at triage time"
+    }
+  },
+  "required": [
+    "security_event_id",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

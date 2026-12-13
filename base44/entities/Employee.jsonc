@@ -1,0 +1,251 @@
+{
+  "name": "Employee",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "secondary_email": {
+      "type": "string"
+    },
+    "address_street": {
+      "type": "string"
+    },
+    "address_state": {
+      "type": "string"
+    },
+    "address_zip": {
+      "type": "string"
+    },
+    "phone_primary": {
+      "type": "string"
+    },
+    "phone_secondary": {
+      "type": "string"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date"
+    },
+    "ssn": {
+      "type": "string"
+    },
+    "employee_number": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "employment_type": {
+      "type": "string",
+      "enum": [
+        "Administrator",
+        "Paid Employee",
+        "Volunteer"
+      ],
+      "default": "Paid Employee"
+    },
+    "department": {
+      "type": "string",
+      "enum": [
+        "Administration",
+        "Groundskeeping",
+        "Sales",
+        "Maintenance",
+        "Security",
+        "Other"
+      ],
+      "default": "Other"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "string",
+      "description": "Professional summary or biography"
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "classes_taking": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Classes or certifications currently being pursued"
+    },
+    "marital_status": {
+      "type": "string",
+      "enum": [
+        "Single",
+        "Married",
+        "Divorced",
+        "Widowed",
+        "Separated"
+      ],
+      "default": "Single"
+    },
+    "spouse_name": {
+      "type": "string"
+    },
+    "spouse_phone": {
+      "type": "string"
+    },
+    "children_details": {
+      "type": "string",
+      "description": "Names/Details of children cared for"
+    },
+    "emergency_contact_first_name": {
+      "type": "string"
+    },
+    "emergency_contact_last_name": {
+      "type": "string"
+    },
+    "emergency_contact_phone": {
+      "type": "string"
+    },
+    "emergency_contact_relationship": {
+      "type": "string"
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Public URL (Legacy)"
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private File URI"
+          },
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Contracts",
+              "Certifications",
+              "HR Forms",
+              "Legal",
+              "Other"
+            ],
+            "default": "Other"
+          },
+          "version": {
+            "type": "integer",
+            "default": 1
+          },
+          "expiration_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "default": []
+    },
+    "checklist": {
+      "type": "object",
+      "properties": {
+        "Form I-9": {
+          "type": "boolean",
+          "default": false
+        },
+        "Form W-4": {
+          "type": "boolean",
+          "default": false
+        },
+        "Form L-4": {
+          "type": "boolean",
+          "default": false
+        },
+        "Offer Letter": {
+          "type": "boolean",
+          "default": false
+        },
+        "New Hire Reporting": {
+          "type": "boolean",
+          "default": false
+        },
+        "Minor Cert": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "default": {}
+    },
+    "last_reminder_sent": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the last onboarding reminder sent"
+    }
+  },
+  "required": [
+    "first_name",
+    "last_name",
+    "email",
+    "phone_primary",
+    "employment_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

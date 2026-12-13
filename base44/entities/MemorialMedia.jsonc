@@ -1,0 +1,51 @@
+{
+  "name": "MemorialMedia",
+  "type": "object",
+  "properties": {
+    "deceased_id": {
+      "type": "string",
+      "description": "ID of the deceased person"
+    },
+    "url": {
+      "type": "string",
+      "description": "URL of the image or video"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "image",
+        "video"
+      ],
+      "default": "image"
+    },
+    "caption": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "deceased_id",
+    "url"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "is_authenticated": true
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

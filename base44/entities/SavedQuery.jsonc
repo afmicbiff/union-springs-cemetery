@@ -1,0 +1,81 @@
+{
+  "name": "SavedQuery",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the saved search"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "deceased",
+        "plot"
+      ],
+      "description": "Type of record this search is for"
+    },
+    "filters": {
+      "type": "object",
+      "description": "The search criteria/filters to save"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who saved this search"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "filters"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

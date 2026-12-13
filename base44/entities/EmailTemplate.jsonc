@@ -1,0 +1,75 @@
+{
+  "name": "EmailTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Human-friendly template name"
+    },
+    "key": {
+      "type": "string",
+      "description": "Stable key identifier (e.g., reservation_ack)"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "reservation",
+        "inquiry",
+        "invoice",
+        "general"
+      ],
+      "default": "general"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short description of the template purpose"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Subject template with placeholders like {{name}}"
+    },
+    "body": {
+      "type": "string",
+      "description": "Body template with placeholders like {{name}}"
+    },
+    "placeholders": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Optional list of supported placeholder keys"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name",
+    "subject",
+    "body"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

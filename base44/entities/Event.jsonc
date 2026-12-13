@@ -1,0 +1,148 @@
+{
+  "name": "Event",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Event title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Additional details"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "meeting",
+        "vendor_service",
+        "invoice_due",
+        "other"
+      ],
+      "default": "other"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": [
+        "none",
+        "daily",
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "default": "none"
+    },
+    "recurrence_end_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date when the recurrence ends"
+    },
+    "recurrence_count": {
+      "type": "integer",
+      "description": "Number of occurrences"
+    },
+    "attendee_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "external_attendees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "declined"
+            ],
+            "default": "pending"
+          }
+        }
+      },
+      "default": [],
+      "description": "List of non-employee attendees"
+    },
+    "reminders_sent": {
+      "type": "object",
+      "properties": {
+        "7d": {
+          "type": "boolean",
+          "default": false
+        },
+        "3d": {
+          "type": "boolean",
+          "default": false
+        },
+        "1d": {
+          "type": "boolean",
+          "default": false
+        },
+        "1h": {
+          "type": "boolean",
+          "default": false
+        },
+        "30m": {
+          "type": "boolean",
+          "default": false
+        },
+        "15m": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "default": {}
+    }
+  },
+  "required": [
+    "title",
+    "start_time",
+    "type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "attendee_ids": "{{user.employee_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

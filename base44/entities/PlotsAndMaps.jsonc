@@ -1,0 +1,81 @@
+{
+  "name": "PlotsAndMaps",
+  "type": "object",
+  "properties": {
+    "grave": {
+      "type": "string",
+      "description": "Grave number"
+    },
+    "row": {
+      "type": "string",
+      "description": "Row identifier"
+    },
+    "status": {
+      "type": "string",
+      "description": "Status of the plot (e.g., Available, Occupied, Reserved)"
+    },
+    "last_name": {
+      "type": "string",
+      "description": "Last name of the occupant"
+    },
+    "first_name": {
+      "type": "string",
+      "description": "First name of the occupant"
+    },
+    "birth": {
+      "type": "string",
+      "description": "Date of birth"
+    },
+    "death": {
+      "type": "string",
+      "description": "Date of death"
+    },
+    "family_name": {
+      "type": "string",
+      "description": "Family name associated with the plot"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "find_a_grave": {
+      "type": "string",
+      "description": "Link or reference to Find A Grave"
+    },
+    "section": {
+      "type": "string",
+      "description": "Cemetery section"
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Numeric value for custom sorting"
+    }
+  },
+  "required": [
+    "grave",
+    "row",
+    "section"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

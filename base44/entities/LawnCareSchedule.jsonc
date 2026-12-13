@@ -1,0 +1,108 @@
+{
+  "name": "LawnCareSchedule",
+  "type": "object",
+  "properties": {
+    "area": {
+      "type": "string",
+      "description": "Area or section where lawn care is performed (e.g., Section A, Historic Row, Entire Grounds)"
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "bi-weekly",
+        "monthly",
+        "quarterly",
+        "on-demand"
+      ],
+      "default": "weekly",
+      "description": "How often the lawn care should be performed"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When this schedule begins"
+    },
+    "end_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Optional end date for this schedule"
+    },
+    "last_completed_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "The last date this task was completed"
+    },
+    "next_due_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "The next date this task is due"
+    },
+    "assigned_employee_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ID of the assigned employee"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "in_progress",
+        "completed",
+        "overdue"
+      ],
+      "default": "scheduled",
+      "description": "Current status of this schedule"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes or instructions"
+    }
+  },
+  "required": [
+    "area",
+    "frequency",
+    "start_date"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "assigned_employee_id": "{{user.employee_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

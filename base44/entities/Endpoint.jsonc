@@ -1,0 +1,384 @@
+{
+  "name": "Endpoint",
+  "type": "object",
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "description": "Unique device ID from EDR/endpoint agent"
+    },
+    "hostname": {
+      "type": "string"
+    },
+    "owner_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "User associated with the device"
+    },
+    "last_ip": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Most recent observed IP"
+    },
+    "os": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "os_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "OS build/version number"
+    },
+    "agent_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "online",
+        "offline",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "security_posture": {
+      "type": "string",
+      "enum": [
+        "healthy",
+        "at_risk",
+        "compromised",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "last_seen": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "active_processes_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Number of active processes on endpoint"
+    },
+    "suspicious_processes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "cpu_percent": {
+            "type": "number"
+          },
+          "memory_mb": {
+            "type": "number"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "risk_score": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "List of suspicious processes detected"
+    },
+    "file_integrity_alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string"
+          },
+          "change_type": {
+            "type": "string",
+            "enum": [
+              "created",
+              "modified",
+              "deleted",
+              "permissions_changed"
+            ]
+          },
+          "previous_hash": {
+            "type": "string"
+          },
+          "current_hash": {
+            "type": "string"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "default": [],
+      "description": "File integrity monitoring alerts"
+    },
+    "vulnerabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cve_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "cvss_score": {
+            "type": "number"
+          },
+          "affected_software": {
+            "type": "string"
+          },
+          "affected_version": {
+            "type": "string"
+          },
+          "fix_available": {
+            "type": "boolean"
+          },
+          "fix_version": {
+            "type": "string"
+          },
+          "discovered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "patched",
+              "accepted_risk",
+              "mitigated"
+            ],
+            "default": "open"
+          }
+        }
+      },
+      "default": [],
+      "description": "Known vulnerabilities on this endpoint"
+    },
+    "installed_software": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "install_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "default": [],
+      "description": "Installed software inventory"
+    },
+    "network_connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "local_port": {
+            "type": "integer"
+          },
+          "remote_ip": {
+            "type": "string"
+          },
+          "remote_port": {
+            "type": "integer"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "process_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "bytes_sent": {
+            "type": "integer"
+          },
+          "bytes_received": {
+            "type": "integer"
+          }
+        }
+      },
+      "default": [],
+      "description": "Active network connections"
+    },
+    "antivirus_status": {
+      "type": "object",
+      "properties": {
+        "installed": {
+          "type": "boolean"
+        },
+        "product_name": {
+          "type": "string"
+        },
+        "definitions_updated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "real_time_protection": {
+          "type": "boolean"
+        },
+        "last_scan": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "threats_detected": {
+          "type": "integer"
+        }
+      },
+      "default": {}
+    },
+    "disk_encryption": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "percent_encrypted": {
+          "type": "number"
+        }
+      },
+      "default": {}
+    },
+    "firewall_status": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "inbound_blocked": {
+          "type": "integer"
+        },
+        "outbound_blocked": {
+          "type": "integer"
+        }
+      },
+      "default": {}
+    },
+    "compliance_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "0-100 compliance score based on security policies"
+    },
+    "last_vulnerability_scan": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Calculated risk score 0-100"
+    }
+  },
+  "required": [
+    "device_id",
+    "hostname"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

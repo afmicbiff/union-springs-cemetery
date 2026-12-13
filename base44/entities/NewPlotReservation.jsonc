@@ -1,0 +1,187 @@
+{
+  "name": "NewPlotReservation",
+  "type": "object",
+  "properties": {
+    "new_plot_id": {
+      "type": "string",
+      "description": "ID of the NewPlot requested for reservation"
+    },
+    "request_for": {
+      "type": "string",
+      "enum": [
+        "self",
+        "family_member"
+      ],
+      "default": "self",
+      "description": "Indicates whether the reservation is for the requester or a family member"
+    },
+    "family_member_name": {
+      "type": "string",
+      "description": "Name of the family member if not for the requester"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "requester_email": {
+      "type": "string"
+    },
+    "requester_phone": {
+      "type": "string",
+      "description": "Primary phone number for contacting the requester"
+    },
+    "requester_phone_secondary": {
+      "type": "string",
+      "description": "Optional secondary phone number for contacting the requester"
+    },
+    "donation_amount": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Pending Review",
+        "Confirmed",
+        "Rejected"
+      ],
+      "default": "Pending Review",
+      "description": "Current status of the reservation"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "description": "Reason provided by admin when rejecting the reservation"
+    },
+    "requested_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "confirmed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "rejected_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Paid",
+        "Failed"
+      ],
+      "default": "Pending",
+      "description": "Payment status for this reservation"
+    },
+    "payment_reference": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Payment intent/session reference from the payment gateway"
+    },
+    "signed_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "default": [],
+      "description": "Signed documents associated with this reservation"
+    },
+    "ack_rights": {
+      "type": "boolean",
+      "default": false,
+      "description": "User acknowledged Rights document"
+    },
+    "ack_rights_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "ack_rules": {
+      "type": "boolean",
+      "default": false,
+      "description": "User acknowledged Rules & Regulations"
+    },
+    "ack_rules_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "ack_fees": {
+      "type": "boolean",
+      "default": false,
+      "description": "User acknowledged Schedule of Fees"
+    },
+    "ack_fees_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "ack_contract": {
+      "type": "boolean",
+      "default": false,
+      "description": "User acknowledged Certificate of Interment Rights (Contract)"
+    },
+    "ack_contract_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "new_plot_id",
+    "requester_name",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "requester_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "requester_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -8,7 +8,8 @@ import NavigationTracker from '@/lib/NavigationTracker'
 import AppIssueReporter from '@/components/monitoring/AppIssueReporter';
 import ChunkErrorBoundary from '@/components/ChunkErrorBoundary';
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { isAdminRole } from '@/Layout';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -35,7 +36,9 @@ const RouteLoader = () => (
 );
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const { user, isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const staffAccess = isAuthenticated && isAdminRole(user?.role);
+  const staffPages = ['Reports', 'SecurityDashboard', 'ImageManager'];
 
   // Clear module reload flags on successful mount — means the app loaded fine
   React.useEffect(() => { clearModuleReloadFlags(); }, []);
@@ -75,6 +78,7 @@ const AuthenticatedApp = () => {
           key={path}
           path={`/${path}`}
           element={
+            staffPages.includes(path) && !staffAccess ? <Navigate to="/Admin" replace /> :
             <LayoutWrapper currentPageName={path}>
               <Suspense fallback={<RouteLoader />}>
                 <Page />
@@ -87,6 +91,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/ScaleReadiness"
         element={
+          !staffAccess ? <Navigate to="/Admin" replace /> :
           <LayoutWrapper currentPageName="ScaleReadiness">
             <Suspense fallback={<RouteLoader />}>
               <ScaleReadiness />

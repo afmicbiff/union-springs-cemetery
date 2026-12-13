@@ -1,0 +1,84 @@
+{
+  "name": "Image",
+  "type": "object",
+  "properties": {
+    "original_url": {
+      "type": "string",
+      "description": "URL of the original uploaded image"
+    },
+    "image_type": {
+      "type": "string",
+      "enum": [
+        "raster",
+        "svg"
+      ],
+      "default": "raster",
+      "description": "Type of image - raster (jpeg/png/webp) or svg"
+    },
+    "jpeg_url": {
+      "type": "string",
+      "description": "Public URL of the optimized JPEG version"
+    },
+    "webp_url": {
+      "type": "string",
+      "description": "Public URL of the optimized WebP version"
+    },
+    "svg_url": {
+      "type": "string",
+      "description": "Public URL of the SVG file"
+    },
+    "alt_text": {
+      "type": "string",
+      "description": "Descriptive text for the image"
+    },
+    "width": {
+      "type": "number",
+      "description": "Width of the image in pixels (for raster) or viewBox width (for SVG)"
+    },
+    "height": {
+      "type": "number",
+      "description": "Height of the image in pixels (for raster) or viewBox height (for SVG)"
+    },
+    "original_size": {
+      "type": "number",
+      "description": "Original file size in bytes"
+    },
+    "jpeg_size": {
+      "type": "number",
+      "description": "Optimized JPEG size in bytes"
+    },
+    "webp_size": {
+      "type": "number",
+      "description": "Optimized WebP size in bytes"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Tags for categorizing images"
+    }
+  },
+  "required": [
+    "original_url"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

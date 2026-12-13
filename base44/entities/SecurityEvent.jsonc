@@ -1,0 +1,91 @@
+{
+  "name": "SecurityEvent",
+  "type": "object",
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "description": "Type/category of the event"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "info",
+      "description": "Event severity level"
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable description of the event"
+    },
+    "ip_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Related IP address, if applicable"
+    },
+    "user_agent": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "HTTP User-Agent string, when available"
+    },
+    "route": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Endpoint or route associated with the event"
+    },
+    "user_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Email of the user associated with the event, if known"
+    },
+    "details": {
+      "type": "object",
+      "default": {},
+      "description": "Arbitrary structured details for forensics"
+    }
+  },
+  "required": [
+    "event_type",
+    "severity",
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

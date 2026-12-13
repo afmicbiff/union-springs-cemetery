@@ -1,0 +1,154 @@
+{
+  "name": "TriageRule",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "priority": {
+      "type": "integer",
+      "default": 50,
+      "description": "Lower numbers = higher priority (evaluated first)"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "critical_incident",
+        "high_priority",
+        "requires_investigation",
+        "monitor",
+        "low_risk",
+        "false_positive"
+      ],
+      "description": "Triage category to assign"
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "severity": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          }
+        },
+        "event_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "threat_intel_match": {
+          "type": "boolean"
+        },
+        "endpoint_posture": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "at_risk",
+              "compromised",
+              "unknown"
+            ]
+          }
+        },
+        "has_vulnerabilities": {
+          "type": "boolean"
+        },
+        "event_count_min": {
+          "type": "integer",
+          "description": "Min events from same IP in time window"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Keywords to match in event message"
+        }
+      },
+      "default": {}
+    },
+    "investigation_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Suggested investigation steps"
+    },
+    "documentation_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "auto_actions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "notify_team",
+          "create_ticket",
+          "escalate",
+          "block_ip",
+          "isolate_endpoint"
+        ]
+      },
+      "default": []
+    },
+    "sla_minutes": {
+      "type": "integer",
+      "description": "Expected response time in minutes"
+    }
+  },
+  "required": [
+    "name",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "HomeNotification",
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "description": "The content of the notification banner"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this notification should be displayed"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

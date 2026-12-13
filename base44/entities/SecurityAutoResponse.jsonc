@@ -1,0 +1,184 @@
+{
+  "name": "SecurityAutoResponse",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Rule name"
+    },
+    "description": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "trigger_conditions": {
+      "type": "object",
+      "properties": {
+        "severity": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "description": "Trigger on these severity levels"
+        },
+        "event_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Trigger on these event types"
+        },
+        "threat_intel_match": {
+          "type": "boolean",
+          "description": "Trigger when IP matches threat intel"
+        },
+        "endpoint_posture": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "compromised",
+              "at_risk"
+            ]
+          },
+          "description": "Trigger when endpoint has these postures"
+        },
+        "event_count_threshold": {
+          "type": "integer",
+          "description": "Trigger when event count from same IP exceeds this in window"
+        },
+        "time_window_minutes": {
+          "type": "integer",
+          "default": 10,
+          "description": "Time window for counting events"
+        }
+      },
+      "default": {}
+    },
+    "actions": {
+      "type": "object",
+      "properties": {
+        "block_ip": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "duration_minutes": {
+              "type": "integer",
+              "default": 60
+            }
+          }
+        },
+        "isolate_endpoint": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "trigger_vuln_scan": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "notify_email": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "recipients": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "create_in_app_alert": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "escalate_severity": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "to_severity": {
+              "type": "string",
+              "enum": [
+                "medium",
+                "high",
+                "critical"
+              ]
+            }
+          }
+        }
+      },
+      "default": {}
+    },
+    "cooldown_minutes": {
+      "type": "integer",
+      "default": 30,
+      "description": "Don't re-trigger for same IP/endpoint within this period"
+    },
+    "last_triggered": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trigger_count": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

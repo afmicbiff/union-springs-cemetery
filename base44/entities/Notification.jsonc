@@ -1,0 +1,104 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "alert",
+        "info",
+        "task",
+        "message",
+        "document"
+      ]
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user this notification is for. If null, it is a system-wide notification."
+    },
+    "related_entity_id": {
+      "type": "string",
+      "description": "ID of the related entity (Task, Message, etc.)"
+    },
+    "related_entity_type": {
+      "type": "string",
+      "enum": [
+        "task",
+        "message",
+        "member",
+        "document",
+        "event",
+        "other"
+      ],
+      "default": "other"
+    },
+    "link": {
+      "type": "string",
+      "description": "Internal link to navigate to"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "is_read": false
+            },
+            {
+              "user_email": "{{user.email}}"
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

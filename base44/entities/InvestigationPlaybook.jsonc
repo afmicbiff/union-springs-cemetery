@@ -1,0 +1,202 @@
+{
+  "name": "InvestigationPlaybook",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "scenario_type": {
+      "type": "string",
+      "enum": [
+        "malware_outbreak",
+        "phishing_campaign",
+        "data_exfiltration",
+        "brute_force",
+        "insider_threat",
+        "ransomware",
+        "lateral_movement",
+        "custom"
+      ],
+      "default": "custom"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "estimated_duration_minutes": {
+      "type": "integer",
+      "default": 60
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "identification",
+              "containment",
+              "eradication",
+              "recovery",
+              "lessons_learned"
+            ]
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data_queries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "entity": {
+                  "type": "string"
+                },
+                "filter_template": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "recommended_actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "automated_actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "block_ip",
+                    "isolate_endpoint",
+                    "send_notification",
+                    "create_finding",
+                    "run_ioc_sweep",
+                    "trigger_vuln_scan",
+                    "disable_user",
+                    "custom"
+                  ]
+                },
+                "trigger": {
+                  "type": "string",
+                  "enum": [
+                    "on_step_start",
+                    "on_step_complete",
+                    "on_checklist_item",
+                    "manual"
+                  ],
+                  "default": "manual"
+                },
+                "trigger_condition": {
+                  "type": "string"
+                },
+                "params": {
+                  "type": "object",
+                  "default": {}
+                },
+                "requires_confirmation": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              }
+            },
+            "default": []
+          },
+          "mitre_techniques": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "required_data_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "is_template": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

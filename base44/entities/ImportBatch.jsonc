@@ -1,0 +1,95 @@
+{
+  "name": "ImportBatch",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "completed",
+        "failed"
+      ],
+      "default": "pending",
+      "description": "Current status of the import batch"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who initiated the import"
+    },
+    "source": {
+      "type": "string",
+      "description": "Origin of the import (e.g., manual_upload, csv, xlsx)"
+    },
+    "upload_filename": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Original uploaded file name if available"
+    },
+    "total_rows": {
+      "type": "number",
+      "default": 0
+    },
+    "created_rows": {
+      "type": "number",
+      "default": 0
+    },
+    "updated_rows": {
+      "type": "number",
+      "default": 0
+    },
+    "skipped_rows": {
+      "type": "number",
+      "default": 0
+    },
+    "notes": {
+      "type": "string"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metadata": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

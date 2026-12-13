@@ -1,0 +1,230 @@
+{
+  "name": "Member",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "President",
+        "Vice President",
+        "Caretaker",
+        "Secretary",
+        "Treasurer",
+        "Legal",
+        "Administrator",
+        "Member",
+        "Associate"
+      ],
+      "default": "Member",
+      "description": "Role of the member in the organization"
+    },
+    "address": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "zip": {
+      "type": "string"
+    },
+    "comments": {
+      "type": "string"
+    },
+    "donation": {
+      "type": "string"
+    },
+    "phone_primary": {
+      "type": "string"
+    },
+    "phone_secondary": {
+      "type": "string"
+    },
+    "email_primary": {
+      "type": "string"
+    },
+    "email_secondary": {
+      "type": "string"
+    },
+    "last_donation_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "last_contact_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "follow_up_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "follow_up_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "completed",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "follow_up_notes": {
+      "type": "string"
+    },
+    "follow_up_assignee_id": {
+      "type": "string",
+      "description": "ID of the employee assigned to the follow-up"
+    },
+    "contact_logs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "email",
+              "meeting",
+              "note",
+              "other"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "logged_by": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string",
+            "description": "Documents in the same group represent versions of the same file"
+          },
+          "version": {
+            "type": "integer",
+            "default": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private storage URI"
+          },
+          "url": {
+            "type": "string",
+            "description": "Legacy public URL (if any)"
+          },
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "expiration_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when member signed this document"
+          },
+          "signature_file_uri": {
+            "type": "string",
+            "description": "Private storage URI of signature image"
+          },
+          "signed_by_name": {
+            "type": "string",
+            "description": "Name typed by the signer"
+          }
+        }
+      },
+      "default": []
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Topics or services the member is interested in (e.g., upkeep, donations, events)"
+    }
+  },
+  "required": [
+    "last_name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "email_primary": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "email_primary": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "email_primary": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

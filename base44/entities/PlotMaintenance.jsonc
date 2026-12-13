@@ -1,0 +1,128 @@
+{
+  "name": "PlotMaintenance",
+  "type": "object",
+  "properties": {
+    "plot_entity": {
+      "type": "string",
+      "enum": [
+        "Plot",
+        "NewPlot"
+      ],
+      "default": "Plot",
+      "description": "Which entity this maintenance entry refers to"
+    },
+    "plot_ref_id": {
+      "type": "string",
+      "description": "ID of the referenced plot (Plot.id or NewPlot.id)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title for the maintenance entry"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "mowing",
+        "trimming",
+        "cleaning",
+        "repair",
+        "inspection",
+        "other"
+      ],
+      "default": "other",
+      "description": "Type/category of maintenance"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of the work or request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "scheduled",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "default": "open",
+      "description": "Current status"
+    },
+    "requested_by_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Email of the person who requested the maintenance (if applicable)"
+    },
+    "assignee_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Employee ID assigned to handle this maintenance"
+    },
+    "scheduled_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Date when maintenance is scheduled"
+    },
+    "completed_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Date when maintenance was completed"
+    },
+    "cost": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Optional cost of the maintenance"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "plot_entity",
+    "plot_ref_id",
+    "title",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "assignee_id": "{{user.employee_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

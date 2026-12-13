@@ -1,0 +1,124 @@
+{
+  "name": "EndpointEvent",
+  "type": "object",
+  "properties": {
+    "endpoint_id": {
+      "type": "string",
+      "description": "Reference to Endpoint entity ID"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "process_start",
+        "process_terminate",
+        "file_modification",
+        "registry_change",
+        "network_connection",
+        "alert",
+        "other"
+      ],
+      "default": "other"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "info"
+    },
+    "process_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "process_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parent_process": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "file_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "operation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "e.g., created, modified, deleted"
+    },
+    "hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remote_ip": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remote_port": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "required": [
+    "endpoint_id",
+    "type",
+    "timestamp"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

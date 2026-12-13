@@ -1,0 +1,53 @@
+{
+  "name": "PlotAuditLog",
+  "type": "object",
+  "properties": {
+    "plot_id": {
+      "type": "string",
+      "description": "ID of the plot that was changed"
+    },
+    "changed_by": {
+      "type": "string",
+      "description": "Email or name of the user who made the change"
+    },
+    "change_summary": {
+      "type": "string",
+      "description": "Brief summary of what changed"
+    },
+    "details": {
+      "type": "object",
+      "description": "Detailed diff of changes",
+      "default": {}
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "plot_id",
+    "changed_by"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

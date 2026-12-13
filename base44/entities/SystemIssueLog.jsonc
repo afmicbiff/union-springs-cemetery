@@ -1,0 +1,138 @@
+{
+  "name": "SystemIssueLog",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Short issue title"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Human-readable summary of the issue or report"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "client_runtime_error",
+        "unhandled_rejection",
+        "maintenance_report",
+        "performance_regression",
+        "security_alert",
+        "system_issue"
+      ],
+      "default": "system_issue"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "client",
+        "maintenance",
+        "security",
+        "system"
+      ],
+      "default": "system"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "detected",
+        "monitored",
+        "auto_fixed",
+        "resolved"
+      ],
+      "default": "detected"
+    },
+    "fingerprint": {
+      "type": "string",
+      "description": "Stable issue signature used for deduplication"
+    },
+    "route": {
+      "type": "string",
+      "description": "App route related to the issue"
+    },
+    "occurrence_count": {
+      "type": "integer",
+      "default": 1
+    },
+    "detected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "auto_fix_applied": {
+      "type": "boolean",
+      "default": false
+    },
+    "auto_fix_summary": {
+      "type": "string"
+    },
+    "notification_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "report": {
+      "type": "string",
+      "description": "Detailed maintenance or remediation report"
+    },
+    "details": {
+      "type": "object",
+      "default": {},
+      "description": "Structured metadata for investigation"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "severity",
+    "status",
+    "detected_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

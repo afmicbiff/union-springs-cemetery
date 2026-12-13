@@ -1,0 +1,75 @@
+{
+  "name": "WebVital",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Metric name (CLS, INP, LCP)"
+    },
+    "value": {
+      "type": "number",
+      "description": "Metric value"
+    },
+    "rating": {
+      "type": "string",
+      "enum": [
+        "good",
+        "needs-improvement",
+        "poor"
+      ],
+      "description": "Metric rating bucket"
+    },
+    "vital_id": {
+      "type": "string",
+      "description": "Unique metric ID from web-vitals"
+    },
+    "navigation_type": {
+      "type": "string",
+      "description": "Navigation type (navigate, reload, back-forward, prerender)"
+    },
+    "url": {
+      "type": "string",
+      "description": "Page URL where metric was recorded"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time the metric was recorded"
+    },
+    "ip_address": {
+      "type": "string",
+      "description": "Client IP if available"
+    },
+    "user_agent": {
+      "type": "string",
+      "description": "Client user agent"
+    }
+  },
+  "required": [
+    "name",
+    "value"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

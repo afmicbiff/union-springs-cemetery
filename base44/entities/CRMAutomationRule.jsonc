@@ -1,0 +1,121 @@
+{
+  "name": "CRMAutomationRule",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Human-friendly rule name"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "trigger_type": {
+      "type": "string",
+      "enum": [
+        "interest_match",
+        "inactivity"
+      ],
+      "default": "interest_match",
+      "description": "When to trigger the automation"
+    },
+    "interest_keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Keywords to match against Member.interests"
+    },
+    "inactivity_days": {
+      "type": "number",
+      "default": 30,
+      "description": "Days since last_contact_date to consider inactive"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "create_task",
+          "send_email"
+        ]
+      },
+      "default": [
+        "create_task"
+      ],
+      "description": "What actions to perform when triggered"
+    },
+    "task_title_template": {
+      "type": "string",
+      "default": "Follow up with {{first_name}} {{last_name}}",
+      "description": "Template for created task title"
+    },
+    "task_description_template": {
+      "type": "string",
+      "default": "Regarding interest: {{interest}}",
+      "description": "Template for created task description"
+    },
+    "task_due_in_days": {
+      "type": "number",
+      "default": 3
+    },
+    "task_assignee_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Employee ID to assign the task"
+    },
+    "email_template_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "EmailTemplate.id to send"
+    },
+    "email_subject_template": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional subject override using placeholders"
+    },
+    "email_recipient": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary"
+      ],
+      "default": "primary",
+      "description": "Which member email to target"
+    }
+  },
+  "required": [
+    "name",
+    "trigger_type",
+    "actions"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

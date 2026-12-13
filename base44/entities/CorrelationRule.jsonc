@@ -1,0 +1,184 @@
+{
+  "name": "CorrelationRule",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "priority": {
+      "type": "integer",
+      "default": 50
+    },
+    "pattern_type": {
+      "type": "string",
+      "enum": [
+        "sequence",
+        "threshold",
+        "aggregation",
+        "behavioral",
+        "multi_source"
+      ],
+      "default": "threshold"
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "security_events",
+              "endpoints",
+              "endpoint_events",
+              "threat_intel",
+              "blocked_ips"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "contains",
+              "gt",
+              "lt",
+              "gte",
+              "lte",
+              "in",
+              "regex",
+              "exists"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "default": []
+    },
+    "correlation_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "ip_address"
+      ],
+      "description": "Fields to correlate across sources (ip_address, user_email, hostname)"
+    },
+    "time_window_minutes": {
+      "type": "integer",
+      "default": 15
+    },
+    "threshold": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "unique_field": {
+          "type": "string"
+        },
+        "unique_count": {
+          "type": "integer"
+        }
+      },
+      "default": {}
+    },
+    "sequence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string"
+          },
+          "severity_min": {
+            "type": "string"
+          },
+          "max_gap_minutes": {
+            "type": "integer"
+          }
+        }
+      },
+      "default": [],
+      "description": "Ordered sequence of events to detect"
+    },
+    "output_severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "high"
+    },
+    "mitre_techniques": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "trigger_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_triggered": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "name",
+    "pattern_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

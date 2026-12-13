@@ -1,0 +1,149 @@
+{
+  "name": "HuntFinding",
+  "type": "object",
+  "properties": {
+    "hunt_id": {
+      "type": "string"
+    },
+    "hunt_name": {
+      "type": "string"
+    },
+    "finding_type": {
+      "type": "string",
+      "enum": [
+        "query_match",
+        "anomaly",
+        "ioc_match",
+        "behavior_deviation",
+        "ai_insight"
+      ],
+      "default": "query_match"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "matched_events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matched_endpoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "anomaly_details": {
+          "type": "object"
+        },
+        "baseline_value": {
+          "type": "number"
+        },
+        "observed_value": {
+          "type": "number"
+        },
+        "deviation_score": {
+          "type": "number"
+        }
+      },
+      "default": {}
+    },
+    "related_ips": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "related_users": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "mitre_techniques": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "ai_analysis": {
+      "type": "object",
+      "properties": {
+        "risk_assessment": {
+          "type": "string"
+        },
+        "recommended_actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "number"
+        }
+      },
+      "default": {}
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "investigating",
+        "confirmed_threat",
+        "false_positive",
+        "resolved"
+      ],
+      "default": "new"
+    },
+    "analyst_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hunt_id",
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
