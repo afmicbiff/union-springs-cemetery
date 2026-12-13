@@ -4,7 +4,8 @@ import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, X, Map as MapIcon, List, Loader2, AlertCircle } from 'lucide-react';
-import { Slider } from "@/components/ui/slider";
+import * as Slider from '@radix-ui/react-slider';
+import EraGuide from '@/components/history/EraGuide';
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnimatePresence } from "framer-motion";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -117,7 +118,7 @@ export default function HistoryPage() {
         return historyTimelineData.map(item => {
             const itemYear = parseYear(item.year);
             const noteContent = getFootnotesContent(item.text, footnotes);
-            const searchableContent = `${item.title} ${item.text} ${noteContent}`;
+            const searchableContent = `${item.year} ${item.title} ${item.text} ${noteContent}`;
             
             const matchesSearch = !debouncedSearch || isFuzzyMatch(searchableContent, debouncedSearch);
             const matchesYear = itemYear >= dateRange[0] && itemYear <= dateRange[1];
@@ -132,6 +133,14 @@ export default function HistoryPage() {
     }, [debouncedSearch, dateRange]);
 
     const visibleCount = visibleItems.length;
+    const chooseEra = range => {
+        setDateRange(range);
+        setSelectedId(null);
+        setSearchQuery('');
+        setDebouncedSearch('');
+        setViewMode('timeline');
+        scrollRef.current?.scrollTo({ left: 0, top: 0 });
+    };
 
     return (
         <div className="min-h-screen bg-stone-200 flex flex-col overflow-hidden">
@@ -146,10 +155,11 @@ export default function HistoryPage() {
                             </Button>
                         </Link>
                         <div className="flex-1 min-w-0">
-                            <h1 className="text-2xl md:text-3xl font-serif text-stone-900 truncate">Union Springs History</h1>
-                            <p className="text-stone-500 text-xs md:text-sm">A timeline of our heritage</p>
+                            <h1 className="font-serif text-stone-900">Union Springs History</h1>
+                            <p className="text-stone-600 text-sm">Explore the community’s beginnings, its earliest recorded burials and today’s interment practices.</p>
                         </div>
                     </div>
+                    <EraGuide range={dateRange} onChoose={chooseEra} />
                     
                     {/* Controls row */}
                     <div className="flex flex-col sm:flex-row gap-3 md:gap-6 items-stretch sm:items-center">
@@ -181,15 +191,10 @@ export default function HistoryPage() {
                             <span className="text-[10px] md:text-xs font-semibold text-stone-500 uppercase tracking-wider">
                                 Period: {dateRange[0]} - {dateRange[1]}
                             </span>
-                            <Slider
-                                defaultValue={[minYear, maxYear]}
-                                min={minYear}
-                                max={maxYear}
-                                step={1}
-                                value={dateRange}
-                                onValueChange={setDateRange}
-                                className="w-full"
-                            />
+                            <Slider.Root min={minYear} max={maxYear} value={dateRange} onValueChange={range => { setDateRange(range); setSelectedId(null); }} className="relative flex items-center h-6 mx-2 touch-none">
+                                <Slider.Track className="relative h-1.5 grow rounded-full bg-stone-300"><Slider.Range className="absolute h-full rounded-full bg-teal-700" /></Slider.Track>
+                                {['Start year','End year'].map(label => <Slider.Thumb key={label} aria-label={label} className="block w-4 h-4 rounded-full border-2 border-teal-700 bg-stone-50" />)}
+                            </Slider.Root>
                         </div>
 
                         {/* Search */}
@@ -213,20 +218,22 @@ export default function HistoryPage() {
                             )}
                         </div>
 
-                        {/* Results count - visible on search */}
-                        {debouncedSearch && (
-                            <span className="text-xs text-stone-500 self-center whitespace-nowrap">
-                                {visibleCount} result{visibleCount !== 1 ? 's' : ''}
-                            </span>
-                        )}
+                        <span aria-live="polite" className="text-sm text-stone-600 self-center">{visibleCount} event{visibleCount !== 1 ? 's' : ''}</span>
+                        {viewMode === 'timeline' && visibleCount > 1 && <div className="hidden md:flex gap-2 ml-auto">
+                            {[-1,1].map(direction => <Button key={direction} variant="outline" size="icon" aria-label={direction < 0 ? 'Scroll to earlier events' : 'Scroll to later events'} onClick={() => scrollRef.current?.scrollBy({left: direction * 288, behavior: 'smooth'})}><ArrowLeft className={direction > 0 ? 'rotate-180' : ''} /></Button>)}
+                        </div>}
                     </div>
                 </div>
             </header>
 
             {/* Content Area */}
-            <main className="flex-1 overflow-hidden relative">
+            <div className="flex-1 overflow-hidden relative">
                 <ErrorBoundary>
-                    {viewMode === 'timeline' ? (
+                    {!visibleCount ? (
+                        <div className="text-center py-12"><p className="mb-3">No events match this search and period.</p><Button onClick={() => chooseEra([minYear,maxYear])}>Show all eras</Button></div>
+                    ) : viewMode === 'map' && !visibleItems.some(item => item.location) ? (
+                        <div className="text-center py-12"><p className="mb-3">These events have no mapped locations.</p><Button onClick={() => setViewMode('timeline')}>View timeline</Button></div>
+                    ) : viewMode === 'timeline' ? (
                         <>
                             {/* Background Line - Desktop only */}
                             <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-stone-300 -translate-y-1/2 z-0 hidden md:block" aria-hidden="true" />
@@ -237,17 +244,6 @@ export default function HistoryPage() {
                             >
                                 <div className="flex flex-col md:flex-row md:items-center h-full px-4 md:px-20 gap-4 md:gap-8 md:min-w-max min-w-0 py-6 md:py-12">
                                     
-                                    {/* Start Node - Desktop only */}
-                                    <div className="relative flex-col items-center justify-center hidden md:flex" aria-hidden="true">
-                                        <div className="w-3 h-3 rounded-full bg-stone-400 mb-2" />
-                                        <span className="text-xs font-bold text-stone-400 uppercase tracking-widest">Start</span>
-                                    </div>
-
-                                    {/* Mobile header */}
-                                    <div className="md:hidden text-center pb-2 border-b border-stone-300 mb-2">
-                                        <span className="text-xs font-bold text-stone-400 uppercase tracking-widest">Timeline Start - {minYear}</span>
-                                    </div>
-
                                     <TooltipProvider delayDuration={300}>
                                         <AnimatePresence mode="popLayout">
                                             {visibleItems.map((item) => (
@@ -265,38 +261,13 @@ export default function HistoryPage() {
                                         </AnimatePresence>
                                     </TooltipProvider>
 
-                                    <MembershipItem 
+                                    {!debouncedSearch && dateRange[0] === minYear && dateRange[1] === maxYear && <MembershipItem
                                         isSelected={selectedId === 'members'}
                                         onToggle={handleNodeClick}
                                         membershipLists={membershipLists}
-                                    />
-
-                                    {/* End Node - Desktop only */}
-                                    <div className="relative flex-col items-center justify-center pl-8 hidden md:flex" aria-hidden="true">
-                                        <div className="w-3 h-3 rounded-full bg-stone-400 mb-2" />
-                                        <span className="text-xs font-bold text-stone-400 uppercase tracking-widest">Present</span>
-                                    </div>
-
-                                    {/* Mobile footer */}
-                                    <div className="md:hidden text-center pt-2 border-t border-stone-300 mt-2">
-                                        <span className="text-xs font-bold text-stone-400 uppercase tracking-widest">Present Day</span>
-                                    </div>
+                                    />}
                                 </div>
                             </div>
-
-                            {/* No results message */}
-                            {visibleCount === 0 && debouncedSearch && (
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="bg-white/90 rounded-lg p-6 text-center shadow-lg pointer-events-auto">
-                                        <Search className="w-12 h-12 text-stone-300 mx-auto mb-3" />
-                                        <h3 className="text-lg font-semibold text-stone-800 mb-1">No results found</h3>
-                                        <p className="text-stone-600 text-sm mb-3">Try adjusting your search or date range</p>
-                                        <Button variant="outline" size="sm" onClick={handleClearSearch}>
-                                            Clear Search
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
                         </>
                     ) : (
                         <div className="w-full h-full p-4 md:p-8 overflow-auto">
@@ -304,7 +275,7 @@ export default function HistoryPage() {
                                 <div className="w-full h-full rounded-2xl overflow-hidden shadow-lg border border-stone-300">
                                     <Suspense fallback={<MapSkeleton />}>
                                         <HistoryMap 
-                                            events={historyTimelineData} 
+                                            events={visibleItems} 
                                             dateRange={dateRange}
                                             onEventSelect={handleMapEventSelect}
                                         />
@@ -314,22 +285,7 @@ export default function HistoryPage() {
                         </div>
                     )}
                 </ErrorBoundary>
-            </main>
-            
-            {/* Footer / Instructions */}
-            <footer className="bg-white border-t border-stone-200 py-2 md:py-3 px-4 md:px-6 text-center text-[10px] md:text-xs text-stone-500">
-                {viewMode === 'timeline' ? (
-                    <>
-                        <span className="hidden md:inline">Scroll horizontally or drag to explore the timeline. </span>
-                        <span className="md:hidden">Scroll to explore. </span>
-                        Click on a card to view full details.
-                    </>
-                ) : (
-                    <>
-                        Explore historical sites on the map. Click markers to view details.
-                    </>
-                )}
-            </footer>
+            </div>
         </div>
     );
 }

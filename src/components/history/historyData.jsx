@@ -271,8 +271,14 @@ export const historyTimelineData = [
     {
         id: "recent_events",
         year: "1990",
-        title: "Recent Events",
+        title: "A Flagpole for Doc Strange",
         text: `On November 10, 1990, the family of Cebran "Doc" Strange erected a flagpole at the cemetery in his memory. He served in World War II and is buried in the cemetery. Since the committee was formed, Dalton Nealy replaced Tully Moore who resigned, and Jimmy Wise was named to serve when Roy Johnson died. Union Springs cemetery is a well-kept graveyard located a few miles south of Sikes’ Ferry. It is a symbol of the Union Springs ancestry, to be held dear by all future generations. The second Saturday in the month of May has been designated as a workday at the cemetery. NOTE 17`
+    },
+    {
+        id: 'interment_today',
+        year: `Today · ${new Date().getFullYear()}`,
+        title: 'Modern Interment Practices',
+        text: 'Union Springs Cemetery Association manages burial plots measuring 5 by 10 feet. Only authorized personnel may reserve or mark a grave. For cremated remains, the Association maps the placement of up to three urns per plot, beginning 12 inches from the headstone. These records help families locate a loved one’s resting place. Source: Union Springs Cemetery burial and urn guidelines.'
     }
 ];
 

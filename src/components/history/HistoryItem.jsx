@@ -154,7 +154,8 @@ const HistoryItem = React.memo(function HistoryItem({ item, isSelected, isMatch,
                 }}
                 transition={animationConfig}
                 className={cn(
-                    "relative w-full md:w-auto flex flex-col cursor-pointer group",
+                    "relative w-full md:w-auto flex flex-col whitespace-normal group focus-visible:ring-2 focus-visible:ring-teal-700",
+                    !isSelected && 'cursor-pointer',
                     "rounded-xl border shadow-md",
                     !prefersReducedMotion && "transition-shadow duration-200 hover:shadow-xl md:hover:-translate-y-1",
                     isSelected 
@@ -162,7 +163,17 @@ const HistoryItem = React.memo(function HistoryItem({ item, isSelected, isMatch,
                         : "bg-white/80 border-stone-200 h-64 hover:bg-white",
                     isMatch && !isSelected && "ring-2 ring-yellow-400 ring-offset-2"
                 )}
-                onClick={handleToggle}
+                onClick={isSelected ? undefined : handleToggle}
+                role={isSelected ? 'article' : 'button'}
+                aria-label={`${item.year}: ${item.title}`}
+                tabIndex={0}
+                onKeyDown={e => {
+                    if (e.target !== e.currentTarget) return;
+                    if ((!isSelected && ['Enter', ' '].includes(e.key)) || (isSelected && e.key === 'Escape')) {
+                        e.preventDefault();
+                        handleToggle();
+                    }
+                }}
             >
                 {/* Connector Line Point - Hidden on mobile collapsed state for cleaner look */}
                 {!isSelected && (
