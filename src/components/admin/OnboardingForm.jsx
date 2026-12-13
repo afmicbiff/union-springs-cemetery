@@ -97,15 +97,15 @@ const OnboardingForm = memo(function OnboardingForm() {
             const employeeNumber = String(nextNum).padStart(3, '0');
 
             // Check for duplicate employee_number
-            const existingNumber = await base44.entities.Employee.list({ employee_number: employeeNumber });
+            const existingNumber = await base44.entities.Employee.filter({ employee_number: employeeNumber }, '-created_date', 1);
             if (existingNumber.length > 0) {
                 throw new Error(`Employee ID ${employeeNumber} already exists. Please try again.`);
             }
 
             // Check for duplicate SSN
-            const existingSSN = await base44.entities.Employee.list({ ssn: data.ssn });
+            const existingSSN = data.ssn ? await base44.entities.Employee.filter({ssn:data.ssn}, '-created_date', 1) : [];
             if (existingSSN.length > 0) {
-                throw new Error(`An employee with SSN ${data.ssn} already exists.`);
+                throw new Error('An employee with this SSN already exists.');
             }
 
             // 2. Create the new employee

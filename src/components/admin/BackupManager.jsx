@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Download, Database, Plus, FileJson, Clock, HardDrive, Upload, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from "sonner";
-import PaginationControls from "@/components/ui/PaginationControls";
+import BackupRestore from '@/components/admin/BackupRestore';
 
 export default function BackupManager() {
     const queryClient = useQueryClient();
@@ -28,6 +28,7 @@ export default function BackupManager() {
     const createBackupMutation = useMutation({
         mutationFn: () => base44.functions.invoke('createBackup'),
         onSuccess: () => {
+            setPage(1);
             toast.success("Backup created successfully");
             queryClient.invalidateQueries({ queryKey: ['backups'] });
         },
@@ -46,6 +47,8 @@ export default function BackupManager() {
             const link = document.createElement('a');
             link.href = data.signed_url;
             link.download = filename;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -56,48 +59,7 @@ export default function BackupManager() {
         }
     };
 
-    const restoreBackup = async (event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
 
-        if (!confirm("WARNING: You are about to restore data from a backup.\n\nThis is intended for recovery when data is missing. Importing data that already exists may result in errors or duplication.\n\nAre you sure you want to proceed?")) {
-            event.target.value = null;
-            return;
-        }
-
-        const toastId = toast.loading("Reading backup file...");
-        
-        try {
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const jsonContent = JSON.parse(e.target.result);
-                    toast.loading("Restoring data... This may take a minute.", { id: toastId });
-                    
-                    const { data } = await base44.functions.invoke('restoreSystem', { backupData: jsonContent });
-                    
-                    if (data.error) throw new Error(data.error);
-                    
-                    toast.success("Restore completed successfully!", { id: toastId });
-                    
-                    if (data.details?.errors?.length > 0) {
-                        console.warn("Restore warnings:", data.details.errors);
-                        toast.warning(`Restore finished with ${data.details.errors.length} warnings. Check console.`, { duration: 5000 });
-                    }
-                    
-                    // Refresh current view
-                    queryClient.invalidateQueries();
-                } catch (err) {
-                    console.error(err);
-                    toast.error("Restore failed: " + err.message, { id: toastId });
-                }
-            };
-            reader.readAsText(file);
-        } catch (err) {
-            toast.error("File reading failed", { id: toastId });
-        }
-        event.target.value = null;
-    };
 
     const formatBytes = (bytes) => {
         if (!bytes) return '0 B';
@@ -109,31 +71,15 @@ export default function BackupManager() {
 
     return (
         <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-7">
+            <CardHeader className="flex flex-col sm:flex-row gap-4 items-start justify-between space-y-0 pb-7">
                 <div className="space-y-1.5">
                     <CardTitle>System Backups</CardTitle>
                     <CardDescription>
-                        Create and manage full system data snapshots. 
-                        Backups are stored securely and can be downloaded anytime.
+                        New snapshots include cemetery records, archived documents, signatures and attachment contents. Downloads contain sensitive information. Store them securely.
                     </CardDescription>
                 </div>
                 <div className="flex gap-2">
-                    <div className="relative">
-                        <input
-                            type="file"
-                            accept=".json"
-                            onChange={restoreBackup}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                            title="Restore from JSON Backup"
-                        />
-                        <Button 
-                            variant="outline"
-                            className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
-                        >
-                            <Upload className="w-4 h-4 mr-2" />
-                            Restore Data
-                        </Button>
-                    </div>
+                    <BackupRestore/>
                     <Button 
                         onClick={() => createBackupMutation.mutate()} 
                         disabled={createBackupMutation.isPending}

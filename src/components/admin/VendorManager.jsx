@@ -1,6 +1,6 @@
 import React, { useState, memo, useCallback, useMemo } from 'react';
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { format } from 'date-fns';
 import DocumentUploader from '@/components/documents/DocumentUploader';
 import DocumentList from '@/components/documents/DocumentList';
+import archiveAttachment from '@/components/documents/archiveAttachment';
 
 // Memoized vendor row for table performance
 const VendorRow = memo(({ v, onSelect }) => (
@@ -53,16 +54,13 @@ export default function VendorManager() {
 
 const VendorList = memo(function VendorList({ onSelect, onCreate, isCreateOpen, setIsCreateOpen }) {
     const [searchTerm, setSearchTerm] = useState("");
-    const { data: vendors = [], isLoading } = useQuery({
-        queryKey: ['vendors'],
-        queryFn: () => base44.entities.Vendor.list('-created_date', 50),
-        staleTime: 3 * 60_000,
+    const term=searchTerm.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const {data,isLoading,isError,refetch,hasNextPage,fetchNextPage,isFetchingNextPage}=useInfiniteQuery({
+      queryKey:['vendors','list',term],initialPageParam:null,
+      queryFn:({pageParam})=>base44.entities.Vendor.filter(term?{$or:['company_name','vendor_id'].map(k=>({[k]:{$regex:term,$options:'i'}}))}:{},{sort:'-created_date',limit:50,...(pageParam?{cursor:pageParam}:{})}),
+      getNextPageParam:p=>p.has_more?p.next_cursor:undefined
     });
-
-    const filtered = useMemo(() => {
-        const term = searchTerm.toLowerCase();
-        return vendors.filter(v => v.company_name?.toLowerCase().includes(term) || v.vendor_id?.includes(searchTerm));
-    }, [vendors, searchTerm]);
+    const filtered=data?.pages.flatMap(p=>p.items)||[];
 
     return (
         <Card>
@@ -99,6 +97,8 @@ const VendorList = memo(function VendorList({ onSelect, onCreate, isCreateOpen, 
                     </Table>
                 </div>
             </CardContent>
+            {isError&&<Button variant="outline" onClick={()=>refetch()}>Retry loading vendors</Button>}
+            {hasNextPage&&<Button variant="outline" disabled={isFetchingNextPage} onClick={()=>fetchNextPage()}>Load more vendors</Button>}
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                 <DialogContent className="max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto">
                     <VendorOnboardingForm onSuccess={() => setIsCreateOpen(false)}/>
@@ -164,7 +164,8 @@ const VendorOnboardingForm = memo(function VendorOnboardingForm({ onSuccess }) {
     );
 });
 
-const VendorProfile = memo(function VendorProfile({ vendor, onBack }) {
+const VendorProfile = memo(function VendorProfile({ vendor: initialVendor, onBack }) {
+    const {data:vendor=initialVendor} = useQuery({queryKey:['vendors',initialVendor.id],queryFn:()=>base44.entities.Vendor.get(initialVendor.id)});
     const queryClient = useQueryClient();
     const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -180,12 +181,10 @@ const VendorProfile = memo(function VendorProfile({ vendor, onBack }) {
     });
 
     const handleDocUpload = useCallback((doc) => {
-        updateVendor.mutate({ documents: [...(vendor.documents || []), doc] });
+        return updateVendor.mutateAsync({ documents: [...(vendor.documents || []), doc] });
     }, [vendor.documents, updateVendor]);
 
-    const handleDeleteDoc = useCallback((doc) => {
-        updateVendor.mutate({ documents: (vendor.documents || []).filter(d => d.file_uri !== doc.file_uri) });
-    }, [vendor.documents, updateVendor]);
+    const handleDeleteDoc = doc => archiveAttachment(queryClient,'vendor',vendor.id,doc);
 
     return (
         <div className="space-y-4">
@@ -217,7 +216,7 @@ const VendorProfile = memo(function VendorProfile({ vendor, onBack }) {
                         </CardHeader>
                         <CardContent className="pt-4 px-4">
                             <TabsContent value="financials"><InvoiceManager vendorId={vendor.id} vendorName={vendor.company_name} invoices={invoices}/></TabsContent>
-                            <TabsContent value="documents" className="space-y-3"><DocumentUploader onUploadComplete={handleDocUpload}/><DocumentList documents={vendor.documents} onDelete={handleDeleteDoc}/></TabsContent>
+                            <TabsContent value="documents" className="space-y-3"><DocumentUploader onUploadComplete={handleDocUpload}/><DocumentList archive documents={vendor.documents} onDelete={handleDeleteDoc}/></TabsContent>
                         </CardContent>
                     </Tabs>
                 </Card>
@@ -307,7 +306,7 @@ const InvoiceManager = memo(function InvoiceManager({ vendorId, vendorName, invo
             if (variables.due_date) {
                 try {
                      // Find admins to notify
-                     const employees = await base44.entities.Employee.list({ limit: 100 });
+                     const {items:employees} = await base44.entities.Employee.filter({employment_type:'Administrator',status:'active'},{limit:100});
                      const admins = employees.filter(emp => emp.employment_type === 'Administrator').map(emp => emp.id);
 
                      const dueDate = new Date(variables.due_date);
@@ -402,7 +401,7 @@ const InvoiceManager = memo(function InvoiceManager({ vendorId, vendorName, invo
                                         <TableCell><Button size="icon" className="h-5 w-5 bg-teal-700 text-white text-[10px]">{selectedInvoice===inv.id?'-':'+'}</Button></TableCell>
                                     </TableRow>
                                     {selectedInvoice===inv.id && (
-                                        <TableRow className="bg-stone-50/50"><TableCell colSpan={7} className="p-3"><InvoiceDetailView invoice={inv} onUpdate={(data) => updateInvoice.mutate({id:inv.id,data})}/></TableCell></TableRow>
+                                        <TableRow className="bg-stone-50/50"><TableCell colSpan={7} className="p-3"><InvoiceDetailView invoice={inv} onUpdate={(data) => updateInvoice.mutateAsync({id:inv.id,data})}/></TableCell></TableRow>
                                     )}
                                 </React.Fragment>
                             );
@@ -442,7 +441,7 @@ const InvoiceDetailView = memo(function InvoiceDetailView({ invoice, onUpdate })
             const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
             const scan = await base44.functions.invoke('scanFileForVirus',{file_uri,context:'invoice'});
             if (scan.data?.clean !== true) return toast.error('Invoice attachment did not pass scanning.');
-            onUpdate({ documents: [...(invoice.documents||[]), { name: file.name, file_uri, uploaded_at: new Date().toISOString() }] });
+            await onUpdate({ documents: [...(invoice.documents||[]), { name: file.name, file_uri, uploaded_at: new Date().toISOString() }] });
             toast.success("Attached");
         } catch (err) { toast.error("Failed"); }
         finally { setUploading(false); }

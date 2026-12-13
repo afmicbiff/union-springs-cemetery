@@ -105,7 +105,13 @@ function MembersDirectory({ openMemberId }) {
         refetchOnWindowFocus: false,
         queryFn: async () => {
             // Direct SDK call - RLS will filter based on user role
-            const records = await base44.entities.Member.list('-updated_date', 1000);
+            const records = [];
+            let cursor;
+            do {
+                const page = await base44.entities.Member.list({sort:'-updated_date',limit:200,cursor});
+                records.push(...page.items);
+                cursor = page.has_more ? page.next_cursor : null;
+            } while(cursor);
             if (!records || !Array.isArray(records)) {
                 return [];
             }

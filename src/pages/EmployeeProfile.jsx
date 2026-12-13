@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import EmployeeEditDialog from '@/components/admin/EmployeeEditDialog';
 import DocumentUploader from '@/components/documents/DocumentUploader';
 import DocumentList from '@/components/documents/DocumentList';
+import archiveAttachment from '@/components/documents/archiveAttachment';
 import TaskManager from "@/components/tasks/TaskManager";
 import EmployeeSchedule from "@/components/employee/EmployeeSchedule";
 
@@ -88,14 +89,7 @@ export default function EmployeeProfile() {
         }
     };
 
-    const handleDeleteDoc = (docToDelete) => {
-        const currentDocs = employee.documents || [];
-        const newDocs = currentDocs.filter(d => 
-             !(d.name === docToDelete.name && d.uploaded_at === docToDelete.uploaded_at)
-        );
-        updateMutation.mutate({ documents: newDocs });
-        toast.success("Document removed");
-    };
+    const handleDeleteDoc = doc => archiveAttachment(queryClient,'employee',id,doc);
 
     const handleChecklistToggle = (item, checked) => {
         const currentChecklist = employee.checklist || {};
@@ -434,7 +428,7 @@ export default function EmployeeProfile() {
                                         {/* New Robust List */}
                                         <div className="mt-4">
                                              <DocumentList 
-                                                 documents={employee.documents} 
+                                                 archive documents={employee.documents} 
                                                  onDelete={handleDeleteDoc}
                                                  onUpdate={handleUploadComplete}
                                              />

@@ -28,7 +28,7 @@ export default function CRMAutomations() {
 
   const { data: employees = [] } = useQuery({
     queryKey: ["employees"],
-    queryFn: () => base44.entities.Employee.list({ limit: 50 }),
+    queryFn: () => base44.entities.Employee.list('last_name', 200),
     staleTime: 10 * 60_000,
     initialData: []
   });

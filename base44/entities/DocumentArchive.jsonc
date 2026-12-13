@@ -1,0 +1,67 @@
+{
+  "name": "DocumentArchive",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "owner_id": {
+      "type": "string"
+    },
+    "owner_label": {
+      "type": "string"
+    },
+    "document": {
+      "type": "object"
+    },
+    "archived_by": {
+      "type": "string"
+    },
+    "restored_at": {
+      "type": "string"
+    },
+    "restored_by": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "archived",
+        "restored"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "archived"
+    }
+  },
+  "required": [
+    "source",
+    "owner_id",
+    "document",
+    "state"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

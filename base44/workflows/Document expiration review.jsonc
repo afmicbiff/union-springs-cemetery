@@ -1,0 +1,85 @@
+{
+  "name": "Document expiration review",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Checks current member and active staff documents daily and emails the scheduling administrator when renewals need attention.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "document_expiration_review",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "review": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkDocumentExpirations",
+            "args": {}
+          },
+          "then": "has_renewals",
+          "x-base44": {
+            "title": "Check expiration dates and update admin alerts"
+          }
+        }
+      },
+      {
+        "has_renewals": {
+          "switch": [
+            {
+              "when": "${ .review.total > 0 }",
+              "then": "send_summary",
+              "x-base44": {
+                "title": "Documents need attention"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "end"
+            }
+          ],
+          "x-base44": {
+            "title": "Are any renewals due?"
+          }
+        }
+      },
+      {
+        "send_summary": {
+          "call": "send_email",
+          "with": {
+            "template_name": "DocumentExpirationSummary",
+            "category": "transactional",
+            "to": "${ .review.to }",
+            "variables": {
+              "date": "${ .review.date }",
+              "total": "${ .review.total }",
+              "expired": "${ .review.expired }",
+              "week": "${ .review.week }",
+              "month": "${ .review.month }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email the administrator a renewal summary"
+          }
+        }
+      }
+    ]
+  }
+}

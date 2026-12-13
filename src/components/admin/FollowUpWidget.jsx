@@ -70,7 +70,7 @@ export default function FollowUpWidget() {
                                         className={`group flex items-start gap-3 p-3 rounded-lg border transition-all hover:shadow-sm cursor-pointer ${
                                             isOverdue ? 'bg-red-50/50 border-red-100 hover:border-red-200' : 'bg-white border-stone-100 hover:border-teal-200'
                                         }`}
-                                        onClick={() => window.open(`${createPageUrl('MemberProfile')}?id=${member.id}`, '_blank')}
+                                        onClick={() => window.open(`/Admin?tab=members&memberId=${encodeURIComponent(member.id)}`, '_blank', 'noopener')}
                                     >
                                         <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${isOverdue ? 'bg-red-500' : 'bg-amber-500'}`} />
                                         

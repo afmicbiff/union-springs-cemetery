@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Trash2, Tags, RefreshCw, Loader2, Search } from 'lucide-react';
+import { FileText, Archive, Tags, RefreshCw, Loader2, Search } from 'lucide-react';
+import DocumentRecovery from '@/components/admin/DocumentRecovery';
 import SecureFileLink from '@/components/documents/SecureFileLink';
 import { format, parseISO, isValid } from 'date-fns';
 import { toast } from 'sonner';
@@ -35,66 +36,8 @@ function useFlattenedDocuments() {
   return useQuery({
     queryKey: ['all-member-documents'],
     queryFn: async () => {
-      // Fetch both members and employees in parallel
-      const [members, employees] = await Promise.all([
-        base44.entities.Member.list('-updated_date', 500),
-        base44.entities.Employee.list('-updated_date', 500)
-      ]);
-      
-      const out = [];
-      
-      // Process member documents
-      for (const m of members || []) {
-        const memberData = m.data && typeof m.data === 'object' ? { ...m, ...m.data } : m;
-        const docs = Array.isArray(memberData.documents) ? memberData.documents : [];
-        for (const d of docs) {
-          out.push({
-            key: `member:${m.id}:${d.id}`,
-            doc_id: d.id,
-            name: d.name || 'Untitled',
-            type: d.type || 'Other',
-            category: d.category || 'Other',
-            uploaded_at: d.uploaded_at,
-            expiration_date: d.expiration_date,
-            member_id: m.id,
-            member_name: `${memberData.first_name || ''} ${memberData.last_name || ''}`.trim() || 'Unknown',
-            member_email: memberData.email_primary || '',
-            file_uri: d.file_uri,
-            source: 'member',
-            _doc: d
-          });
-        }
-      }
-      
-      // Process employee documents
-      for (const e of employees || []) {
-        const empData = e.data && typeof e.data === 'object' ? { ...e, ...e.data } : e;
-        const docs = Array.isArray(empData.documents) ? empData.documents : [];
-        for (const d of docs) {
-          out.push({
-            key: `employee:${e.id}:${d.id}`,
-            doc_id: d.id,
-            name: d.name || 'Untitled',
-            type: d.type || 'Other',
-            category: d.category || 'Other',
-            uploaded_at: d.uploaded_at,
-            expiration_date: d.expiration_date,
-            member_id: e.id,
-            member_name: `${empData.first_name || ''} ${empData.last_name || ''}`.trim() || 'Unknown',
-            member_email: empData.email || '',
-            file_uri: d.file_uri,
-            source: 'employee',
-            _doc: d
-          });
-        }
-      }
-      
-      // Sort by upload date descending (newest first)
-      return out.sort((a, b) => {
-        const dateA = a.uploaded_at ? new Date(a.uploaded_at).getTime() : 0;
-        const dateB = b.uploaded_at ? new Date(b.uploaded_at).getTime() : 0;
-        return dateB - dateA;
-      });
+      const {data} = await base44.functions.invoke('manageDocuments',{action:'list'});
+      return data.rows;
     },
     initialData: [],
     staleTime: 30 * 1000,
@@ -109,6 +52,7 @@ function AdminDocumentsManager() {
   const queryClient = useQueryClient();
   const { data: rows, isLoading, isError, refetch } = useFlattenedDocuments();
 
+  const [archive,setArchive] = useState(false);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [expFilter, setExpFilter] = useState('all');
@@ -122,17 +66,20 @@ function AdminDocumentsManager() {
 
   const toggleAll = useCallback((checked, list) => {
     const m = {};
-    if (checked) list.forEach(r => { m[r.key] = true; });
+    if (checked) list.forEach(r => { if(!r.readOnly) m[r.key] = true; });
     setSelected(m);
   }, []);
 
-  const selectedList = useMemo(() => (rows || []).filter(r => selected[r.key]), [rows, selected]);
+  React.useEffect(()=>setSelected({}),[debouncedSearch,typeFilter,expFilter,archive]);
+  const selectedList = useMemo(() => (rows || []).filter(r => !r.readOnly && selected[r.key]), [rows, selected]);
+  const canEdit = selectedList.every(r=>['member','employee'].includes(r.source));
+  const hasEmployee = selectedList.some(r=>r.source==='employee');
 
   const bulkMutation = useMutation({
-    mutationFn: async ({ mode }) => {
-      const docs = selectedList.map(r => ({ member_id: r.member_id, doc_id: r.doc_id }));
+    mutationFn: async ({ mode, row }) => {
+      const docs = (row?[row]:selectedList).map(r => ({source:r.source, member_id:r.member_id,doc_id:r.doc_id}));
       let payload;
-      if (mode === 'delete') payload = { action: 'bulk_delete', documents: docs };
+      if (mode === 'archive') payload = { action: 'archive', documents: docs };
       else if (mode === 'categorize') payload = { action: 'bulk_categorize', documents: docs, new_category: newCategory };
       else if (mode === 'set_expiration') payload = { action: 'bulk_set_expiration', documents: docs, new_expiration: newExpDate };
       else if (mode === 'clear_expiration') payload = { action: 'bulk_clear_expiration', documents: docs };
@@ -142,14 +89,15 @@ function AdminDocumentsManager() {
     },
     onSuccess: (data) => {
       setSelected({});
-      queryClient.invalidateQueries(['all-member-documents']);
-      toast.success(`Successfully processed ${data?.processed || selectedList.length} documents`);
+      queryClient.invalidateQueries();
+      if(data.failed) toast.error(`${data.processed} processed, ${data.failed} failed. Check the archive before retrying.`);
+      else toast.success(`${data.processed} document(s) updated`);
     },
     onError: (err) => toast.error('Bulk action failed: ' + err.message)
   });
 
   const filtered = useMemo(() => {
-    const now = new Date();
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date());
     const term = (debouncedSearch || '').trim().toLowerCase();
     let arr = rows || [];
     if (term) {
@@ -163,7 +111,8 @@ function AdminDocumentsManager() {
     }
     if (typeFilter !== 'all') arr = arr.filter(r => (r.type || '') === typeFilter);
     if (expFilter !== 'all') {
-      if (expFilter === 'expired') arr = arr.filter(r => r.expiration_date && new Date(r.expiration_date) < now);
+      if (expFilter === 'expired') arr = arr.filter(r => r.expiration_date && r.expiration_date < today);
+      if (expFilter === 'due') arr = arr.filter(r=>r.expiration_date >= today && Date.parse(r.expiration_date)-Date.parse(today)<=30*86400000);
       if (expFilter === 'noexp') arr = arr.filter(r => !r.expiration_date);
     }
     arr = [...arr].sort((a, b) => {
@@ -188,9 +137,11 @@ function AdminDocumentsManager() {
     <Card className="h-full border-stone-200 shadow-sm">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <CardTitle className="text-xl font-serif">Documents (Admin)</CardTitle>
-        <Badge variant="outline" className="text-xs">{filtered.length} of {rows?.length || 0}</Badge>
+        <Button variant="outline" onClick={()=>setArchive(!archive)}><Archive className="mr-2 h-4 w-4"/>{archive?'Active documents':'Document archive'}</Button>
       </CardHeader>
       <CardContent className="space-y-4">
+        {archive ? <DocumentRecovery/> : <>
+        <p className="text-sm text-muted-foreground">{filtered.length} of {rows?.length || 0} documents · Archiving removes the attachment from its record until restored.</p>
         <div className="flex flex-col md:flex-row gap-3 items-end">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
@@ -220,6 +171,7 @@ function AdminDocumentsManager() {
               <SelectTrigger><SelectValue placeholder="Expiration" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
+                <SelectItem value="due">Due within 30 days</SelectItem>
                 <SelectItem value="expired">Expired Only</SelectItem>
                 <SelectItem value="noexp">No Expiration</SelectItem>
               </SelectContent>
@@ -251,21 +203,19 @@ function AdminDocumentsManager() {
               <Button 
                 variant="destructive" 
                 size="sm"
-                onClick={() => bulkMutation.mutate({ mode: 'delete' })} 
+                onClick={() => confirm(`Archive ${selectedList.length} selected documents?`) && bulkMutation.mutate({ mode: 'archive' })}
                 disabled={bulkMutation.isPending}
                 className="gap-2 h-9"
               >
-                {bulkMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Trash2 className="w-4 h-4"/>}
-                Delete
+                {bulkMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Archive className="w-4 h-4"/>}
+                Archive
               </Button>
-              <div className="flex flex-wrap gap-2 items-center">
+              {canEdit && <><div className="flex flex-wrap gap-2 items-center">
                 <Select value={newCategory} onValueChange={setNewCategory}>
                   <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Category"/></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Legal">Legal</SelectItem>
-                    <SelectItem value="Deed/Certificate">Deed/Certificate</SelectItem>
-                    <SelectItem value="Identification">Identification</SelectItem>
-                    <SelectItem value="Family Records">Family Records</SelectItem>
+                    {(hasEmployee ? ['Contracts','Certifications','HR Forms'] : ['Deed/Certificate','Identification','Family Records']).map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
@@ -278,6 +228,7 @@ function AdminDocumentsManager() {
                 <Button size="sm" variant="outline" disabled={!newExpDate || bulkMutation.isPending} onClick={() => bulkMutation.mutate({ mode: 'set_expiration' })} className="h-9">Set Exp</Button>
                 <Button size="sm" variant="outline" onClick={() => bulkMutation.mutate({ mode: 'clear_expiration' })} disabled={bulkMutation.isPending} className="h-9">Clear Exp</Button>
               </div>
+              </>}
               <Button size="sm" variant="ghost" onClick={() => setSelected({})} className="h-9 text-teal-700">Clear</Button>
             </div>
           </div>
@@ -289,7 +240,7 @@ function AdminDocumentsManager() {
               <thead className="bg-stone-100 sticky top-0 z-10">
                 <tr>
                   <th className="p-3 w-[40px]">
-                    <Checkbox checked={filtered.length>0 && selectedList.length===filtered.length} onCheckedChange={(c)=>toggleAll(c, filtered)} />
+                    <Checkbox checked={selectedList.length>0 && filtered.every(r=>r.readOnly || selected[r.key])} onCheckedChange={(c)=>toggleAll(c, filtered)} />
                   </th>
                   <th className="p-3">Name</th>
                   <th className="p-3">Source</th>
@@ -325,12 +276,12 @@ function AdminDocumentsManager() {
                   filtered.map((r) => (
                     <tr key={r.key} className={selected[r.key] ? 'bg-teal-50/50' : ''}>
                       <td className="p-3">
-                        <Checkbox checked={!!selected[r.key]} onCheckedChange={(c)=>setSelected(prev=>({ ...prev, [r.key]: !!c }))} />
+                        <Checkbox disabled={r.readOnly} checked={!!selected[r.key]} onCheckedChange={(c)=>setSelected(prev=>({ ...prev, [r.key]: !!c }))} />
                       </td>
                       <td className="p-3 whitespace-nowrap">{r.member_name}</td>
                       <td className="p-3 whitespace-nowrap">
                         <Badge variant={r.source === 'employee' ? 'secondary' : 'outline'} className={r.source === 'employee' ? 'bg-blue-100 text-blue-700' : ''}>
-                          {r.source === 'employee' ? 'Employee' : 'Member'}
+                          {r.source[0].toUpperCase()+r.source.slice(1)}
                         </Badge>
                       </td>
                       <td className="p-3 whitespace-nowrap text-stone-600">{r.member_email}</td>
@@ -345,13 +296,8 @@ function AdminDocumentsManager() {
                       ) : '—'}</td>
                       <td className="p-3 text-right">
                         <div className="flex justify-end gap-1">
-                          <SecureFileLink doc={{ file_uri: r.file_uri, name: r.name }} />
-                          <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500 hover:bg-red-50" onClick={() => {
-                            setSelected({ [r.key]: true });
-                            bulkMutation.mutate({ mode: 'delete' });
-                          }} title="Delete">
-                            <Trash2 className="w-4 h-4"/>
-                          </Button>
+                          <SecureFileLink doc={r._doc} />
+                          {!r.readOnly && <Button size="icon" variant="ghost" disabled={bulkMutation.isPending} onClick={()=>confirm(`Archive ${r.name} for ${r.member_name}?`) && bulkMutation.mutate({mode:'archive',row:r})} title="Archive document" aria-label={`Archive ${r.name}`}><Archive className="w-4 h-4"/></Button>}
                         </div>
                       </td>
                     </tr>
@@ -362,6 +308,7 @@ function AdminDocumentsManager() {
           </div>
         </div>
 
+        </>}
         <Card className="mt-6">
           <CardHeader>
             <CardTitle className="text-base">Recent Document Audit Trail</CardTitle>

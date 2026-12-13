@@ -74,7 +74,7 @@ export default function LawnCare() {
 
   const { data: employees = [] } = useQuery({
     queryKey: ["employees"],
-    queryFn: () => base44.entities.Employee.list({ limit: 200 }),
+    queryFn: () => base44.entities.Employee.list('last_name', 200),
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
     initialData: [],

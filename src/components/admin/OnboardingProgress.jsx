@@ -37,7 +37,7 @@ const OnboardingProgress = memo(function OnboardingProgress() {
 
     const { data: employees = [], refetch } = useQuery({
         queryKey: ['employees-progress'],
-        queryFn: () => base44.entities.Employee.list({ limit: 50 }),
+        queryFn: () => base44.entities.Employee.list('-created_date', 50),
         staleTime: 5 * 60_000,
         gcTime: 15 * 60_000,
         initialData: [],

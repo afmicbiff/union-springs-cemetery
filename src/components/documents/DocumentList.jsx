@@ -31,7 +31,7 @@ function safeFormatDate(dateStr, formatStr = 'MMM d, yyyy') {
     } catch { return null; }
 }
 
-function DocumentList({ documents, onDelete, onUpdate }) {
+function DocumentList({ documents, onDelete, onUpdate, archive = false }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("All");
     const [expandedGroups, setExpandedGroups] = useState({});
@@ -174,15 +174,15 @@ function DocumentList({ documents, onDelete, onUpdate }) {
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Document?</AlertDialogTitle>
+                                <AlertDialogTitle>{archive?'Archive document?':'Delete Document?'}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This will remove <strong>{doc.name}</strong> (v{doc.version || 1}) from the record. This action cannot be undone.
+                                    This will remove <strong>{doc.name}</strong> (v{doc.version || 1}) from the record. {archive?'Administrators can restore it from the document archive.':'This action cannot be undone.'}
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                 <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => onDelete(doc)}>
-                                    Delete
+                                    {archive?'Archive':'Delete'}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

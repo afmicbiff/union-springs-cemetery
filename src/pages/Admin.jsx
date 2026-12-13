@@ -367,13 +367,7 @@ function AdminDashboard() {
         refetchInterval: 300_000, // 5 minutes
         refetchOnWindowFocus: false,
       },
-      {
-        queryKey: ['check-doc-expirations'],
-        queryFn: () => base44.functions.invoke('checkDocumentExpirations'),
-        enabled: enableBackgroundPolling,
-        refetchInterval: 900_000, // 15 minutes
-        refetchOnWindowFocus: false,
-      },
+
       {
         queryKey: ['check-member-reminders'],
         queryFn: () => base44.functions.invoke('checkMemberReminders'),
@@ -537,7 +531,7 @@ function AdminDashboard() {
                 <TabsList className="bg-white p-0.5 sm:p-1 shadow-sm border border-stone-200 flex flex-wrap h-auto w-full gap-0.5 sm:gap-1">
                     {tabs.map(tab => {
                       // Keep invisible triggers for tabs that are in dropdowns to maintain Tabs structure
-                      if (tab.id === 'archives' || tab.id === 'onboarding' || tab.id === 'documents') {
+                      if (tab.id === 'archives' || tab.id === 'onboarding') {
                         return (
                           <TabsTrigger 
                             key={tab.id}
@@ -690,7 +684,7 @@ function AdminDashboard() {
 
                     {/* Action buttons - hidden on small mobile, visible on sm+ */}
                     <Link
-                        to={createPageUrl('NewPlotReservations')}
+                        to="/ReservePlot"
                         className="hidden sm:flex px-3 sm:px-6 py-2 text-[10px] sm:text-xs md:text-[11px] lg:text-xs font-medium hover:text-green-700 hover:bg-green-50 items-center justify-center gap-1.5 min-w-[60px] sm:min-w-[80px] touch-manipulation min-h-[44px] sm:min-h-0"
                     >
                         <span className="hidden md:inline">New Plot Reservation</span>
@@ -704,12 +698,7 @@ function AdminDashboard() {
                         Bylaws
                     </Link>
 
-                    <TabsTrigger 
-                      value="documents"
-                      className="hidden md:flex px-2 sm:px-3 py-2 text-[10px] sm:text-xs md:text-[11px] lg:text-xs font-medium data-[state=active]:bg-teal-700 data-[state=active]:text-white hover:text-green-700 hover:bg-green-50 touch-manipulation items-center justify-center min-w-[50px] sm:min-w-[70px] md:min-w-0 min-h-[44px] sm:min-h-0"
-                    >
-                      Documents
-                    </TabsTrigger>
+
 
                     <div className="hidden md:flex items-center ml-2">
                       <AdminManual currentTab={activeTab} />

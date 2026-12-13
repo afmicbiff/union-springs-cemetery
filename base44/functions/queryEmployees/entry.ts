@@ -1,6 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-
-Deno.serve(async (req) => {
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import {readRecords} from '../../shared/readRecords.ts';
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -9,8 +9,8 @@ Deno.serve(async (req) => {
 
     const { status = 'active', searchTerm = '', page = 1, pageSize = 50 } = await req.json();
 
-    // Fetch a capped set on the server, then slice for pagination before returning to client
-    const all = await base44.entities.Employee.list('-created_date', 2000) || [];
+    const all = await readRecords(base44.entities.Employee, status==='archived'?{status:'inactive'}:{status:{$ne:'inactive'}});
+    all.sort((a,b)=>b.created_date.localeCompare(a.created_date));
 
     const wantArchived = status === 'archived';
     const term = String(searchTerm || '').toLowerCase().trim();
@@ -33,4 +33,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

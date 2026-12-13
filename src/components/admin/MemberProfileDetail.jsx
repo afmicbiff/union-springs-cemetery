@@ -20,7 +20,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import AIEmailAssistant from './AIEmailAssistant';
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, ArrowRight, Trash2 } from 'lucide-react';
+import { FileText, ArrowRight, Archive } from 'lucide-react';
+import archiveAttachment from '@/components/documents/archiveAttachment';
 import MoveDocumentDialog from './MoveDocumentDialog';
 import MemberInvoicesAdmin from './MemberInvoicesAdmin';
 import SecureFileLink from "@/components/documents/SecureFileLink";
@@ -277,21 +278,10 @@ function MemberProfileDetail({ member, onEdit, onClose, isDialog = false }) {
                                             </div>
                                             <div className="flex items-center gap-1 shrink-0">
                                                 <SecureFileLink doc={doc} />
-                                                <Button size="icon" variant="ghost" className="h-7 w-7 text-stone-500 hover:text-red-700" title="Delete"
-                                                   onClick={async () => {
-                                                       try {
-                                                           const docs = Array.isArray(member.documents) ? member.documents : [];
-                                                           const updated = docs.filter(d => (d.id || '') !== (doc.id || ''));
-                                                           await base44.entities.Member.update(member.id, { documents: updated });
-                                                           toast.success('Document removed');
-                                                           queryClient.invalidateQueries(['members']);
-                                                           queryClient.invalidateQueries(['member', member.id]);
-                                                       } catch (e) {
-                                                           toast.error('Failed to delete');
-                                                       }
-                                                   }}
-                                                >
-                                                   <Trash2 className="w-3.5 h-3.5" />
+                                                <Button size="icon" variant="ghost" className="h-7 w-7" title="Archive document" onClick={async()=>{
+                                                    if(confirm(`Archive ${doc.name}?`) && await archiveAttachment(queryClient,'member',member.id,doc))onClose?.();
+                                                }}>
+                                                   <Archive className="w-3.5 h-3.5" />
                                                 </Button>
                                                 <Button size="icon" variant="ghost" className="h-7 w-7 text-stone-500 hover:text-stone-700" onClick={() => setMoveDoc(doc)} title="Move to Record">
                                                     <ArrowRight className="w-3.5 h-3.5" />

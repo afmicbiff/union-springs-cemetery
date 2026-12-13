@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { format, isValid } from 'date-fns';
 import SecureFileLink from "@/components/documents/SecureFileLink";
 import savePortalDocument from '@/components/documents/savePortalDocument';
+import archiveAttachment from '@/components/documents/archiveAttachment';
 
 // Safe date formatter
 const safeFormat = (dateStr, formatStr) => {
@@ -57,9 +58,9 @@ const DocumentItem = memo(function DocumentItem({ doc, idx, onDelete, isDeleting
           size="icon" 
           variant="ghost" 
           className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50 touch-manipulation" 
-          onClick={() => onDelete(doc.id)} 
+          onClick={() => confirm(`Archive ${doc.name}?`) && onDelete(doc)}
           disabled={isDeleting}
-          title="Delete"
+          title="Archive"
         >
           {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </Button>}
@@ -146,43 +147,11 @@ const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employee
         }
     };
 
-    // Delete Document
-    const deleteMutation = useMutation({
-        mutationFn: async (docId) => {
-            setDeletingDocId(docId);
-            const docToDelete = documents.find(d => d.id === docId);
-            const updatedDocs = documents.filter(d => d.id !== docId);
-            await base44.entities.Employee.update(employeeRecord.id, { documents: updatedDocs });
-            
-            try {
-                await base44.entities.DocumentAuditLog.create({
-                    action: 'delete',
-                    document_id: docId,
-                    member_id: employeeRecord.id,
-                    member_name: employeeName || 'Employee',
-                    performed_by: employeeName || 'Employee',
-                    details: `Employee deleted ${docToDelete?.name || 'document'}`,
-                    timestamp: new Date().toISOString()
-                });
-            } catch {}
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['employee-profile-docs'] });
-            queryClient.invalidateQueries({ queryKey: ['all-employee-documents'] });
-            queryClient.invalidateQueries({ queryKey: ['document-audit-log'] });
-            toast.success("Document removed");
-        },
-        onError: (err) => {
-            toast.error("Failed to delete: " + err.message);
-        },
-        onSettled: () => {
-            setDeletingDocId(null);
-        }
-    });
-
-    const handleDelete = useCallback((docId) => {
-        deleteMutation.mutate(docId);
-    }, [deleteMutation]);
+    const handleDelete = async doc => {
+        setDeletingDocId(doc.id);
+        await archiveAttachment(queryClient,'employee',employeeRecord.id,doc);
+        setDeletingDocId(null);
+    };
 
     if (isLoading) {
         return (
