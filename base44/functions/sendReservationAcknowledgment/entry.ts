@@ -1,19 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 
-Deno.serve(async (req) => {
+export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-
-    // Admin or system-only authorization
-    let user = null;
-    try { user = await base44.auth.me(); } catch (_) { user = null; }
-    const expectedSecret = Deno.env.get('RESERVATION_ACK_JOB_SECRET') || '';
-    const providedSecret = req.headers.get('x-job-secret') || new URL(req.url).searchParams.get('job_secret') || '';
-    const authorizedBySecret = expectedSecret && providedSecret && providedSecret === expectedSecret;
-    if (!user && !authorizedBySecret) { return Response.json({ error: 'Unauthorized' }, { status: 401 }); }
-    if (user && user.role !== 'admin') { return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 }); }
-    
-    const payload = await req.json();
+    const user = await base44.auth.me().catch(error => error.status === 401 ? null : Promise.reject(error));
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    const payload = await req.json().catch(() => null);
     const { reservationId, plotId, plotNumber } = payload || {};
 
     let resv = null;
@@ -43,42 +36,20 @@ Deno.serve(async (req) => {
       return Response.json({ success: false, error: 'Reservation has no requester_email' });
     }
 
-    // Optional freshness check (ensure created within last 24h)
-    try {
-      const createdAt = new Date(resv.created_date);
-      const ageMs = Date.now() - createdAt.getTime();
-      if (isFinite(ageMs) && ageMs > 24 * 60 * 60 * 1000) {
-        // Still proceed but include note
-      }
-    } catch (_) {}
-
-    // Fetch plot for nicer subject/body
-    let plotLabel = '';
-    if (resv.new_plot_id) {
-      const plots = await base44.asServiceRole.entities.NewPlot.filter({ id: resv.new_plot_id });
-      const plot = plots?.[0];
-      if (plot) {
-        plotLabel = `${plot.plot_number || ''}${plot.section ? ` (Section ${plot.section})` : ''}`.trim();
-      }
-    }
-
-    const fromName = Deno.env.get('SENDGRID_FROM_NAME') || 'Union Springs';
-
-    const subject = 'We received your plot reservation request';
-    const body = `Hello ${resv.requester_name || 'there'},\n\nThank you for submitting a reservation request${plotLabel ? ` for plot ${plotLabel}` : ''}. Our administrator will review your request and get back to you within 24 hours.\n\nIf you have any questions in the meantime, simply reply to this email.\n\nUnion Springs Cemetery`;
-
-    const resp = await base44.functions.invoke('sendEmail', {
+    const [plot] = resv.new_plot_id ? await base44.asServiceRole.entities.NewPlot.filter({ id: resv.new_plot_id }) : [];
+    const { data } = await base44.functions.invoke('sendEmail', {
       to,
-      subject,
-      body
+      template_key: 'reservation_ack',
+      variables: {
+        requester_name: resv.requester_name?.trim() || 'there',
+        plot_number: plot?.plot_number || 'requested',
+        section: plot?.section || 'not listed',
+      },
     });
-
-    if (resp.data?.success === false || resp.data?.error) {
-      return Response.json({ success: false, provider: 'sendgrid', details: resp.data, status: 400 });
-    }
-
+    if (data?.success !== true) return Response.json({ success: false, error: 'The acknowledgment could not be confirmed.' });
     return Response.json({ success: true, provider: 'sendgrid' });
   } catch (error) {
-    return Response.json({ success: false, error: error.message });
+    console.error('Reservation acknowledgment could not be confirmed:', error.status ?? error.name);
+    return Response.json({ success: false, error: error.response?.data?.error || 'The acknowledgment could not be confirmed.' });
   }
-});
+}

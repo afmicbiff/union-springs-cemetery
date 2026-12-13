@@ -68,14 +68,16 @@ export default function NewReservationDialog({ open, onOpenChange, plot, onCreat
         link: createPageUrl('NewPlotDetails') + `?id=${plot.id}`
       });
 
-      // Send acknowledgment via SendGrid backend
-      await base44.functions.invoke('sendReservationAcknowledgment', { reservationId: newReservation.id });
+      // A delivery failure must not turn a saved reservation into a failed request.
+      const acknowledgment = await base44.functions.invoke('sendReservationAcknowledgment', { reservationId: newReservation.id }).catch(() => null);
 
 
 
       onCreated && onCreated();
       setForm({ request_for: "self", family_member_name: "", requester_name: "", requester_email: "", contact_by_phone: false, requester_phone: "", requester_phone_secondary: "", notes: "" });
-      window.alert("Your reservation request has been submitted for review.");
+      window.alert(acknowledgment?.data?.success === true
+        ? 'Your reservation request has been submitted for review.'
+        : 'Your reservation request was saved for review, but we could not confirm the acknowledgment email.');
       onOpenChange(false);
     } finally {
       setSubmitting(false);

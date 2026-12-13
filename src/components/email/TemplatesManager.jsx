@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useMemo, memo, useRef } from "react";
+import React, { useState, useCallback, useMemo, memo } from "react";
+import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -51,8 +52,7 @@ function TemplatesManager() {
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
   const [deletingId, setDeletingId] = useState(null);
-  const seededRef = useRef(false);
-  const seededCoreRef = useRef(false);
+
 
   const createMut = useMutation({
     mutationFn: (payload) => base44.entities.EmailTemplate.create(payload),
@@ -74,30 +74,10 @@ function TemplatesManager() {
     onError: () => setDeletingId(null)
   });
   const bulkCreateMut = useMutation({
-    mutationFn: () => base44.entities.EmailTemplate.bulkCreate(getStarterTemplates()),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["email-templates"] })
+    mutationFn: () => base44.entities.EmailTemplate.bulkCreate([...getStarterTemplates(), ...getCoreMemberTemplates()]),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['email-templates'] }),
+    onError: () => toast.error('Could not add starter templates.'),
   });
-  const bulkCreateCoreMut = useMutation({
-    mutationFn: (payload) => base44.entities.EmailTemplate.bulkCreate(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["email-templates"] })
-  });
-
-  React.useEffect(() => {
-    if (!isLoading && templates.length === 0 && !seededRef.current && !bulkCreateMut.isPending) {
-      seededRef.current = true;
-      bulkCreateMut.mutate();
-    }
-  }, [isLoading, templates.length, bulkCreateMut.isPending]);
-
-  React.useEffect(() => {
-    if (isLoading || seededCoreRef.current || bulkCreateCoreMut.isPending) return;
-    const keys = new Set((templates || []).map(t => t.key));
-    const coreMissing = getCoreMemberTemplates().filter(t => !keys.has(t.key));
-    if (coreMissing.length) {
-      seededCoreRef.current = true;
-      bulkCreateCoreMut.mutate(coreMissing);
-    }
-  }, [isLoading, templates, bulkCreateCoreMut.isPending]);
 
   const handleEdit = useCallback((template) => {
     setEditing(template);
@@ -110,14 +90,16 @@ function TemplatesManager() {
     }
   }, [deleteMut]);
 
-  const handleSave = useCallback((form) => {
-    if (editing) {
-      updateMut.mutate({ id: editing.id, payload: form });
-    } else {
-      createMut.mutate(form);
+  const handleSave = useCallback(async (form) => {
+    const key = form.key?.trim() || '';
+    if (key && key !== editing?.key && templates.some(template => template.key === key)) {
+      throw new Error('This template key is already in use. Choose another key.');
     }
+    const payload = { ...form, key };
+    if (editing) await updateMut.mutateAsync({ id: editing.id, payload });
+    else await createMut.mutateAsync(payload);
     setDialogOpen(false);
-  }, [editing, updateMut, createMut]);
+  }, [editing, templates, updateMut, createMut]);
 
   const filtered = useMemo(() => {
     if (!search) return templates;
@@ -154,6 +136,7 @@ function TemplatesManager() {
         </div>
       </div>
 
+      <p className="mb-3 text-sm text-muted-foreground">These templates can be applied in the composer. Some automated notices use separate email copy; editing a template here does not change those notices.</p>
       {isError ? (
         <div className="text-center py-6 sm:py-8">
           <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8 text-red-400 mx-auto mb-2" />

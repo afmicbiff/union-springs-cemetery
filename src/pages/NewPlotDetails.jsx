@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
+import { toast } from 'sonner';
+import sendReservationStatusEmail from '@/components/email/sendReservationStatusEmail';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Loader2, ArrowLeft, Save, Pencil, X, Clock } from "lucide-react";
@@ -82,13 +84,9 @@ export default function NewPlotDetails() {
         related_entity_type: "NewPlotReservation",
         link: createPageUrl("NewPlotDetails") + `?id=${id}`,
       });
-      if (reservation.requester_email) {
-        await base44.functions.invoke("sendEmail", {
-          to: reservation.requester_email,
-          subject: "Your plot reservation has been confirmed",
-          body: `Hello ${reservation.requester_name || ""},\n\nYour reservation for plot ${row.plot_number || ""} (Section ${row.section || ""}) has been confirmed.${reservation.donation_amount ? ` The requested donation amount is $${reservation.donation_amount}.` : ""}\n\nThank you.`,
-        });
-      }
+      await sendReservationStatusEmail(reservation, row, 'confirmed').catch(() => {
+        toast.error('The reservation was confirmed, but the email could not be confirmed.');
+      });
     },
     onSuccess: () => {
       refetchReservations();
@@ -110,13 +108,9 @@ export default function NewPlotDetails() {
         related_entity_type: "NewPlotReservation",
         link: createPageUrl("NewPlotDetails") + `?id=${id}`,
       });
-      if (reservation.requester_email) {
-        await base44.functions.invoke("sendEmail", {
-          to: reservation.requester_email,
-          subject: "Your plot reservation was rejected",
-          body: `Hello ${reservation.requester_name || ""},\n\nWe're sorry to inform you that your reservation for plot ${row.plot_number || ""} (Section ${row.section || ""}) was rejected.\nReason: ${reason || "No reason provided"}.\n\nIf you have questions, please reply to this email.`,
-        });
-      }
+      await sendReservationStatusEmail(reservation, row, 'rejected', reason).catch(() => {
+        toast.error('The reservation was rejected, but the email could not be confirmed.');
+      });
     },
     onSuccess: () => refetchReservations(),
   });

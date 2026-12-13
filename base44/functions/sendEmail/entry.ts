@@ -2,38 +2,33 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.21';
 
 const ADMIN_ROLES = ['admin', 'President', 'Vice President', 'Legal', 'Treasurer', 'Secretary', 'Caretaker', 'Administrator'];
 
-Deno.serve(async (req) => {
+export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
     
-    // Admin or system-only authorization
-    let user = null;
-    try { user = await base44.auth.me(); } catch (_) { user = null; }
-    const expectedSecret = Deno.env.get('SYSTEM_EMAIL_JOB_SECRET') || '';
-    const providedSecret = req.headers.get('x-job-secret') || new URL(req.url).searchParams.get('job_secret') || '';
-    const authorizedBySecret = expectedSecret && providedSecret && providedSecret === expectedSecret;
-    if (!user && !authorizedBySecret) { return Response.json({ error: 'Unauthorized' }, { status: 401 }); }
+    const user = await base44.auth.me().catch(error => error.status === 401 ? null : Promise.reject(error));
+    if (!user) return Response.json({ error: 'Sign in to send email.' }, { status: 401 });
     if (user && !ADMIN_ROLES.includes(user.role)) { return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 }); }
     
 
     function renderTemplate(str, vars) {
-      let s = String(str || '');
-      // Conditional blocks: {{var?}}...{{/var?}}
-      s = s.replace(/\{\{\s*([a-zA-Z0-9_\.]+)\?\s*\}\}([\s\S]*?)\{\{\/\s*\1\?\s*\}\}/g, (_, k, inner) => (vars && vars[k] ? inner : ''));
-      // Simple placeholders: {{var}}
-      return s.replace(/\{\{\s*([a-zA-Z0-9_\.]+)\s*\}\}/g, (_, k) => (vars && vars[k] != null ? String(vars[k]) : ''));
+      const text = String(str || '').replace(/\{\{\s*([\w.]+)\?\s*\}\}([\s\S]*?)\{\{\/\s*\1\?\s*\}\}/g, (_, k, inner) => String(vars[k] ?? '').trim() ? inner : '');
+      return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (token, k) => Object.hasOwn(vars, k) && ['string', 'number'].includes(typeof vars[k]) && String(vars[k]).trim() ? String(vars[k]).trim() : token);
     }
 
-    const payloadIn = await req.json();
+    const payloadIn = await req.json().catch(() => null);
     const { to, subject, body, template_id, template_key, variables, from_name } = payloadIn || {};
-    if (!to || ((!subject || !body) && (!template_id && !template_key))) {
-      return Response.json({ error: 'Missing fields: provide subject and body, or a template_id/template_key with variables' }, { status: 400 });
+    if (typeof to !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to.trim())) {
+      return Response.json({ error: 'Enter one valid recipient email address.' }, { status: 400 });
+    }
+    if ((!subject || !body) && !template_id && !template_key) {
+      return Response.json({ error: 'Provide a subject and message or select an email template.' }, { status: 400 });
     }
 
     const apiKey = Deno.env.get('SENDGRID_API_KEY');
           const fromEmail = Deno.env.get('SENDGRID_FROM_EMAIL');
-          const defaultFromName = Deno.env.get('SENDGRID_FROM_NAME') || 'Union Springs';
-          const vars = variables || {};
+          const defaultFromName = 'Union Springs Cemetery';
+          const vars = variables && typeof variables === 'object' ? variables : {};
           let finalSubject = subject || '';
           let finalBody = body || '';
           if ((!finalSubject || !finalBody) && (template_id || template_key)) {
@@ -54,9 +49,13 @@ Deno.serve(async (req) => {
             finalSubject = renderTemplate(String(tpl.subject || ''), vars);
             finalBody = renderTemplate(String(tpl.body || ''), vars);
           }
-          const effectiveFromName = from_name || defaultFromName;
+          const effectiveFromName = typeof from_name === 'string' && from_name.trim() ? from_name.trim() : defaultFromName;
 
-    if (!apiKey || !fromEmail) {
+          const incomplete = value => typeof value !== 'string' || !value.trim() || /\{\{[^{}]*\}\}/.test(value);
+          if (incomplete(finalSubject) || incomplete(finalBody) || /[\r\n]/.test(finalSubject)) {
+          return Response.json({ error: 'Complete the subject, message and all required template fields before sending.' }, { status: 400 });
+          }
+          if (!apiKey || !fromEmail) {
       return Response.json({ error: 'SendGrid not configured' }, { status: 500 });
     }
 
@@ -67,6 +66,7 @@ Deno.serve(async (req) => {
         },
       ],
       from: { email: fromEmail, name: effectiveFromName },
+      reply_to: { email: fromEmail },
       subject: String(finalSubject),
       content: [
         {
@@ -83,15 +83,20 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
-    });
+      signal: AbortSignal.timeout(10000),
+      });
 
-    if (!res.ok) {
-      const text = await res.text();
-      return Response.json({ success: false, provider: 'sendgrid', status: res.status, details: text });
-    }
+      if (!res.ok) {
+      console.error('Email provider rejected the send:', res.status);
+      const error = res.status === 401 || res.status === 403
+        ? 'The email provider rejected the sending credentials or sender. Contact the administrator before retrying.'
+        : 'The email provider did not accept this message. Check the sender configuration and try again.';
+      return Response.json({ success: false, error }, { status: 502 });
+      }
 
     return Response.json({ success: true });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error('Email send could not be confirmed:', error.status ?? error.name);
+    return Response.json({ error: 'Could not confirm the send. Check before resending to avoid duplicates.' }, { status: 500 });
   }
-});
+}

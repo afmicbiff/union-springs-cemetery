@@ -9,7 +9,7 @@ import { createPageUrl } from "@/utils";
 export default function ResendAck() {
   const params = new URLSearchParams(window.location.search);
   const initialReservationId = params.get("reservationId") || "";
-  const initialPlotNumber = params.get("plotNumber") || "1173";
+  const initialPlotNumber = params.get("plotNumber") || "";
 
   const [reservationId, setReservationId] = React.useState(initialReservationId);
   const [plotNumber, setPlotNumber] = React.useState(initialPlotNumber);
@@ -32,13 +32,6 @@ export default function ResendAck() {
       setLoading(false);
     }
   };
-
-  React.useEffect(() => {
-    if (initialReservationId || initialPlotNumber) {
-      send();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div className="min-h-screen w-full bg-gray-50">
@@ -66,7 +59,7 @@ export default function ResendAck() {
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button onClick={send} disabled={loading} className="bg-teal-700 hover:bg-teal-800 text-white">
+            <Button onClick={send} disabled={loading || (!reservationId.trim() && !plotNumber.trim())} className="bg-teal-700 hover:bg-teal-800 text-white">
               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Resend Email
             </Button>

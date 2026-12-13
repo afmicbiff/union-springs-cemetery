@@ -80,11 +80,10 @@ Thank you for reaching out to Union Springs Cemetery.
 
 We have received your message regarding "${subject || 'your inquiry'}" and one of our advisors will review it shortly. We typically respond within 24-48 business hours.
 
-If this is an urgent matter, please call our office at (555) 123-4567 during business hours.
+For current contact details, visit https://unionspringscemetery.com/Contact.
 
 Sincerely,
 The Union Springs Cemetery Team
-123 Granite Way, Union Springs
       `
     }).catch(console.error);
 

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
+import { inspectTemplate } from '@/components/email/templateFields';
 
 const DEFAULT_FORM = {
   name: "",
@@ -18,22 +19,32 @@ const DEFAULT_FORM = {
 function TemplateForm({ open, onOpenChange, initial, onSave }) {
   const [form, setForm] = useState(initial || DEFAULT_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setForm(initial || DEFAULT_FORM);
     setIsSubmitting(false);
+    setError('');
   }, [initial, open]);
 
-  const handleSubmit = useCallback((e) => {
+  const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
     if (isSubmitting || !form.name?.trim() || !form.subject?.trim() || !form.body?.trim()) return;
+    const draft = inspectTemplate(form.subject, form.body);
+    if (draft.malformed) {
+      setError('Close every optional block and check placeholder formatting before saving.');
+      return;
+    }
+    setError('');
     setIsSubmitting(true);
-    onSave({
-      ...form,
-      name: form.name.trim(),
-      subject: form.subject.trim(),
-      body: form.body.trim()
-    });
+    try {
+      const { id, created_date, updated_date, created_by, created_by_id, ...fields } = form;
+      await onSave({ ...fields, name: form.name.trim(), subject: form.subject.trim(), body: form.body.trim(), placeholders: draft.fields });
+    } catch (error) {
+      setError(error.message || 'Could not save the template.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }, [form, onSave, isSubmitting]);
 
   const updateField = useCallback((field, value) => {
@@ -118,6 +129,7 @@ function TemplateForm({ open, onOpenChange, initial, onSave }) {
               Use placeholders: {'{{'}variable{'}}'}
             </div>
           </div>
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="h-8 text-xs sm:text-sm">
               Cancel

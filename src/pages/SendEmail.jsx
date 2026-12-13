@@ -9,6 +9,7 @@ import { Loader2, Mail, Send, ArrowLeft } from "lucide-react";
 import TemplateApply from "../components/email/TemplateApply";
 import TemplatesManager from "../components/email/TemplatesManager";
 import { ADMIN_ROLES } from "@/components/auth/adminRoles";
+import { hasTemplateTokens } from '@/components/email/templateFields';
 
 export default function SendEmail() {
   const [form, setForm] = React.useState({ to: "", subject: "", body: "", from_name: "" });
@@ -41,27 +42,23 @@ export default function SendEmail() {
     }
   }, [isAuthorized]);
 
-   const handleSubmit = async (e) => {
-            e.preventDefault();
-            setResult(null);
-            if (!form.to || !form.subject || !form.body) {
-              setResult({ ok: false, message: "Please fill To, Subject, and Body." });
-              return;
-            }
-            setSending(true);
-            try {
-              const res = await base44.functions.invoke('sendEmail', {
-                to: form.to,
-                subject: form.subject,
-                body: form.body,
-                from_name: form.from_name || undefined,
-              });
-      if (res.data?.success === false || res.data?.error) {
-        setResult({ ok: false, message: res.data?.error || 'Failed to send email.' });
-      } else {
-        setResult({ ok: true, message: "Email sent successfully." });
-        setForm({ to: "", subject: "", body: "", from_name: "" });
-      }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    const { to, subject, body, from_name } = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]));
+    if (!to || !subject || !body || hasTemplateTokens(subject) || hasTemplateTokens(body)) {
+      setResult({ ok: false, message: 'Fill in the recipient, subject, body, and any remaining template fields.' });
+      return;
+    }
+    setResult(null);
+    setSending(true);
+    try {
+      const { data } = await base44.functions.invoke('sendEmail', { to, subject, body, from_name: from_name || undefined });
+      if (data?.success !== true) throw new Error(data?.error || 'The email was not accepted for delivery.');
+      setResult({ ok: true, message: 'Accepted for delivery. This does not confirm inbox receipt.' });
+      setForm({ to: '', subject: '', body: '', from_name: '' });
+    } catch (error) {
+      setResult({ ok: false, message: error.response?.data?.error || error.message || 'Could not send email.' });
     } finally {
       setSending(false);
     }
@@ -103,7 +100,7 @@ export default function SendEmail() {
               <TemplateApply onApply={(subject, body) => setForm({ ...form, subject, body })} />
         <div className="bg-white border rounded-lg p-5 shadow-sm">
           <p className="text-sm text-gray-600 mb-4">
-            Use Base44’s built-in email service to send messages to any external address.
+            Send a one-to-one email through the cemetery’s configured sender. Customer replies go to the sender’s email inbox, not the app.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -155,7 +152,7 @@ export default function SendEmail() {
             </div>
 
             {result && (
-              <div className={`text-sm mt-2 ${result.ok ? "text-green-700" : "text-red-700"}`}>
+              <div role={result.ok ? 'status' : 'alert'} className={`text-sm mt-2 ${result.ok ? "text-green-700" : "text-red-700"}`}>
                 {result.message}
               </div>
             )}

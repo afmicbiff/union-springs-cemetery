@@ -92,16 +92,16 @@ Deno.serve(async (req) => {
         // --- Workflows (Only for Create/Update) ---
         if (action === 'create' || action === 'update') {
             const email = result.email_primary;
-            if (email) {
+            if (email && user.role === 'admin') {
                 // 1. Welcome Email
                 if (action === 'create') {
                     try {
-                        await base44.functions.invoke('sendEmail', {
+                        const { data: delivery } = await base44.functions.invoke('sendEmail', {
                             to: email,
                             template_key: 'member_welcome',
-                            variables: { first_name: result.first_name }
+                            variables: { first_name: result.first_name || result.last_name || 'there' }
                         });
-                        emailSent.push('welcome');
+                        if (delivery?.success === true) emailSent.push('welcome');
                     } catch (e) { console.error(e); }
                 }
 
@@ -110,12 +110,12 @@ Deno.serve(async (req) => {
                 const oldDonation = oldMember ? oldMember.donation : null;
                 if (newDonation && (!oldMember || newDonation !== oldDonation)) {
                     try {
-                        await base44.integrations.Core.SendEmail({
+                        const { data: delivery } = await base44.functions.invoke('sendEmail', {
                             to: email,
-                            subject: "Thank You for Your Generous Donation",
-                            body: `Dear ${result.first_name},\n\nWe successfully received your donation: ${newDonation}.\n\nYour support helps us preserve the dignity and beauty of Union Springs. We are deeply grateful for your contribution.\n\nSincerely,\nThe Administration`
+                            template_key: 'donation_thank_you',
+                            variables: { first_name: result.first_name || result.last_name || 'there', donation: newDonation }
                         });
-                        emailSent.push('donation_thank_you');
+                        if (delivery?.success === true) emailSent.push('donation_thank_you');
                     } catch (e) { console.error(e); }
                 }
             }
