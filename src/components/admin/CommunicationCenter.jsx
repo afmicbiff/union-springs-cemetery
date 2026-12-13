@@ -312,6 +312,10 @@ const CampaignSuggestions = memo(function CampaignSuggestions() {
 const HomeNotificationManager = memo(function HomeNotificationManager() {
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
+  const refreshHomeNotices = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['home-notifications'] }),
+    queryClient.invalidateQueries({ queryKey: ['active-home-notifications'] }),
+  ]);
   
   const { data: activeNotifications, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['home-notifications'],
@@ -321,14 +325,14 @@ const HomeNotificationManager = memo(function HomeNotificationManager() {
   });
   
   const createMutation = useMutation({
-    mutationFn: (msg) => base44.entities.HomeNotification.create({ message: msg, is_active: true, created_at: new Date().toISOString() }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['home-notifications'] }); setMessage(''); toast.success('Notification posted to home page'); },
+    mutationFn: (msg) => base44.entities.HomeNotification.create({ message: msg.trim(), is_active: true, created_at: new Date().toISOString() }),
+    onSuccess: () => { refreshHomeNotices(); setMessage(''); toast.success('Notification posted to home page'); },
     onError: (err) => toast.error('Failed to post: ' + err.message),
   });
   
   const toggleMutation = useMutation({
     mutationFn: ({ id, is_active }) => base44.entities.HomeNotification.update(id, { is_active }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['home-notifications'] }); toast.success('Notification updated'); },
+    onSuccess: () => { refreshHomeNotices(); toast.success('Notification updated'); },
     onError: (err) => toast.error('Failed to update: ' + err.message),
   });
 
@@ -353,7 +357,7 @@ const HomeNotificationManager = memo(function HomeNotificationManager() {
       <Card className="bg-stone-50">
         <CardHeader className="px-4 pt-4 pb-2">
           <CardTitle className="text-sm md:text-base">Publish Home Page Notification</CardTitle>
-          <CardDescription className="text-xs md:text-sm">This message will appear at the top of the home page for all visitors until dismissed or deactivated.</CardDescription>
+          <CardDescription className="text-xs md:text-sm">The newest active notice appears at the top of Home. Visitors can dismiss it for themselves; deactivating it hides it for everyone.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 px-4 pb-4">
           <div className="space-y-2">

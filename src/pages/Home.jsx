@@ -1,4 +1,4 @@
-import React, { useState, useEffect, memo, useMemo, useCallback, lazy, Suspense } from 'react';
+import React, { useState, memo, useMemo, useCallback, lazy, Suspense } from 'react';
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { X, Megaphone } from 'lucide-react';
@@ -39,7 +39,7 @@ const NotificationBanner = memo(function NotificationBanner({ notification, onDi
       <div className="max-w-[1240px] mx-auto flex items-start md:items-center justify-between gap-3 sm:gap-4 pr-8">
         <div className="flex gap-2 sm:gap-3">
           <Megaphone className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mt-0.5 md:mt-0 text-teal-300" />
-          <p className="font-medium text-xs sm:text-sm md:text-base leading-snug">
+          <p className="font-medium text-xs sm:text-sm md:text-base leading-snug whitespace-pre-wrap break-words min-w-0">
             {notification.message}
           </p>
         </div>
@@ -57,32 +57,29 @@ const NotificationBanner = memo(function NotificationBanner({ notification, onDi
 });
 
 const Home = memo(function Home() {
-  const [dismissedIds, setDismissedIds] = useState([]);
-
-  // Load dismissed IDs from localStorage safely
-  useEffect(() => {
+  const [dismissedIds, setDismissedIds] = useState(() => {
     try {
-      const dismissed = JSON.parse(localStorage.getItem('dismissed_home_notifications') || '[]');
-      if (Array.isArray(dismissed)) setDismissedIds(dismissed);
+      const saved = JSON.parse(localStorage.getItem('dismissed_home_notifications') || '[]');
+      return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
     } catch {
-      setDismissedIds([]);
+      return [];
     }
-  }, []);
-
-  const { data: notifications = [] } = useQuery({
-    queryKey: ['active-home-notifications'],
-    queryFn: () => base44.entities.HomeNotification.list('-created_at', 5),
-    initialData: [],
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-    retry: 1,
   });
 
-  const activeNotification = useMemo(() => 
-    (notifications || []).find(n => n.is_active && !dismissedIds.includes(n.id)),
-    [notifications, dismissedIds]
-  );
+  const { data: activeNotification } = useQuery({
+    queryKey: ['active-home-notifications', dismissedIds],
+    queryFn: async () => {
+      const filter = { is_active: true };
+      if (dismissedIds.length) filter.id = { $nin: dismissedIds };
+      const { items } = await base44.entities.HomeNotification.filter(filter, { sort: '-created_date', limit: 1 });
+      return items[0] ?? null;
+    },
+    staleTime: 0,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    retry: 1,
+  });
 
   const handleDismiss = useCallback((id) => {
     setDismissedIds(prev => {
