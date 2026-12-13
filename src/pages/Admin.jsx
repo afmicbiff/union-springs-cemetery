@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from "sonner";
-import { filterEntity } from "@/components/gov/dataClient";
+import useNotificationDismissal, { loadAdminNotifications } from '@/components/admin/useNotificationDismissal';
+import { useAuth } from '@/lib/AuthContext';
 import { ADMIN_ROLES } from "@/components/auth/adminRoles";
 
 // Components (lazy-loaded with webpackChunkName for better caching)
@@ -63,18 +64,19 @@ const NotificationItem = memo(function NotificationItem({
   onNotificationClick, 
   onTaskAction, 
   onEventAction, 
-  onMessageAction, 
-  onDismiss 
+  onMessageAction,
+  onDismiss,
+  dismissDisabled,
 }) {
   const handleClick = useCallback(() => onNotificationClick(note), [onNotificationClick, note]);
   const handleTaskComplete = useCallback((e) => { e.stopPropagation(); onTaskAction(note, 'Completed'); }, [onTaskAction, note]);
   const handleTaskUpdate = useCallback((e) => { e.stopPropagation(); onTaskAction(note, 'Updated'); }, [onTaskAction, note]);
   const handleEventComplete = useCallback((e) => { e.stopPropagation(); onEventAction(note, 'complete'); }, [onEventAction, note]);
   const handleEventUpdate = useCallback((e) => { e.stopPropagation(); onEventAction(note, 'update'); }, [onEventAction, note]);
-  const handleMessageView = useCallback((e) => { e.stopPropagation(); onMessageAction(note, 'view'); }, [onMessageAction, note]);
-  const handleMessageDismiss = useCallback((e) => { e.stopPropagation(); onMessageAction(note, 'dismiss'); }, [onMessageAction, note]);
+  const handleMessageView = useCallback((e) => { e.stopPropagation(); onMessageAction(note); }, [onMessageAction, note]);
   const handleDismiss = useCallback((e) => { e.stopPropagation(); onDismiss(note); }, [onDismiss, note]);
 
+  const date = new Date(note.created_at || note.created_date);
   const isTask = note.related_entity_type === 'task';
   const isMessage = note.related_entity_type === 'message' || note.type === 'message';
   const isEvent = note.related_entity_type === 'event' || (note.message && note.message.toLowerCase().includes('event'));
@@ -90,7 +92,7 @@ const NotificationItem = memo(function NotificationItem({
         <div className="flex-1 min-w-0">
           <p className="text-sm text-stone-800 leading-snug line-clamp-2">{note.message}</p>
           <p className="text-[10px] text-stone-400 mt-1">
-            {format(new Date(note.created_at), 'MMM d, HH:mm')}
+            {Number.isNaN(date.getTime()) ? '' : format(date, 'MMM d, HH:mm')}
             <span className="ml-2">
               • From {isTask ? 'Tasks' : isMessage ? 'Member Messages' : note.related_entity_type === 'event' ? 'Calendar' : (note.related_entity_type === 'member' || note.related_entity_type === 'document') ? 'Member Directory' : (note.message?.toLowerCase().includes('event') ? 'Calendar' : 'Admin')}
             </span>
@@ -121,15 +123,11 @@ const NotificationItem = memo(function NotificationItem({
             <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-teal-700 bg-teal-50 border-teal-200 hover:bg-teal-100 touch-manipulation" onClick={handleMessageView}>
               <Mail className="w-3 h-3 mr-1" /> View
             </Button>
-            <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-green-700 bg-green-50 border-green-200 hover:bg-green-100 touch-manipulation" onClick={handleMessageDismiss}>
-              <Check className="w-3 h-3 mr-1" /> Dismiss
-            </Button>
           </>
-        ) : (
-          <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-stone-600 bg-stone-50 border-stone-200 hover:bg-stone-100 touch-manipulation" onClick={handleDismiss}>
-            <X className="w-3 h-3 mr-1" /> Dismiss
-          </Button>
-        )}
+        ) : null}
+        <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-stone-600 bg-stone-50 border-stone-200 hover:bg-stone-100 touch-manipulation" disabled={dismissDisabled} onClick={handleDismiss}>
+          <X className="w-3 h-3 mr-1" /> Dismiss
+        </Button>
       </div>
     </div>
   );
@@ -199,62 +197,20 @@ function AdminDashboard() {
 
 
 
-  // Notifications for Header - fetch ALL notifications (both read and unread) for display
-  // The bell badge will show count of unread ones
-  const { data: notifications = [], refetch: refetchNotifications } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: ({ signal }) => filterEntity(
-      'Notification',
-      {}, // Fetch all - we'll filter unread in UI for badge
-      { sort: '-created_at', limit: 30, select: ['id','message','type','is_read','related_entity_type','related_entity_id','link','created_at'] },
-      { signal }
-    ),
-    initialData: [],
+  const { user } = useAuth();
+  const dismissal = useNotificationDismissal();
+  const dismissDisabled = user?.role !== 'admin' || dismissal.isPending;
+  const { data: notifications = [], isLoading: loadingNotifications, isError: notificationLoadFailed } = useQuery({
+    queryKey: ['notifications', user?.id],
+    queryFn: () => loadAdminNotifications(user.email, 30),
+    enabled: isAuthorized && Boolean(user?.email),
     staleTime: 30_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
-    refetchInterval: 60_000, // Check every minute
+    refetchInterval: 60_000,
   });
-
-  // Count unread for badge - memoized
   const unreadCount = useMemo(() => notifications.filter(n => !n.is_read).length, [notifications]);
-
-  const dismissibleNotes = useMemo(() => notifications.filter(note => !(note?.related_entity_type === 'task' || note?.related_entity_type === 'event' || (note?.message && note.message.toLowerCase().includes('event')))), [notifications]);
-
-  const dismissAllNotifications = useCallback(async () => {
-    try {
-      const user = await base44.auth.me().catch(() => null);
-      await Promise.all(dismissibleNotes.map(async (note) => {
-        if (note?.related_entity_type === 'message' || note?.type === 'message') {
-          const res = await base44.functions.invoke('communication', {
-            action: 'dismissMessageNotification',
-            notification_id: note.id,
-            message_id: note.related_entity_id,
-          });
-          if (res.data?.error) throw new Error(res.data.error);
-        } else {
-          await base44.entities.Notification.delete(note.id);
-        }
-
-        if (user?.email) {
-          await base44.entities.AuditLog.create({
-            action: 'dismiss',
-            entity_type: 'Notification',
-            entity_id: note.id,
-            details: `Notification dismissed: "${note.message || ''}"`,
-            performed_by: user.email,
-            timestamp: new Date().toISOString()
-          });
-        }
-      }));
-      queryClient.invalidateQueries(['notifications']);
-      queryClient.invalidateQueries(['admin-notifications-panel']);
-      queryClient.invalidateQueries(['admin-conversations']);
-      toast.success('Dismissed all notifications');
-    } catch (err) {
-      toast.error('Failed to dismiss all');
-    }
-  }, [dismissibleNotes, queryClient]);
+  const handleDismiss = note => dismissal.mutate({ id: note.id });
 
   const updateTaskStatus = useCallback(async (note, status) => {
       if (!note.related_entity_id) return;
@@ -264,13 +220,13 @@ function AdminDashboard() {
               if (res.data.error) throw new Error(res.data.error);
           }
           await base44.entities.Notification.update(note.id, { is_read: true });
-          queryClient.invalidateQueries(['notifications']);
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
           queryClient.invalidateQueries(['tasks']);
           toast.success(status === 'Completed' ? "Task Completed" : "Notification updated");
       } catch (err) {
           if (err.message && (err.message.includes("not found") || err.message.includes("404"))) {
                await base44.entities.Notification.update(note.id, { is_read: true });
-               queryClient.invalidateQueries(['notifications']);
+               queryClient.invalidateQueries({ queryKey: ['notifications'] });
                toast.error("Task not found. Notification cleared.");
           } else {
                toast.error("Action failed: " + err.message);
@@ -280,7 +236,7 @@ function AdminDashboard() {
 
   const handleEventAction = useCallback(async (note, action) => {
     await base44.entities.Notification.update(note.id, { is_read: true });
-    queryClient.invalidateQueries(['notifications']);
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
     if (action === 'complete') {
       toast.success("Event notification marked as complete");
     } else {
@@ -289,55 +245,18 @@ function AdminDashboard() {
     }
   }, [queryClient]);
 
-  const handleMessageAction = useCallback(async (note, action) => {
-    if (action === 'view') {
-      await base44.entities.Notification.update(note.id, { is_read: true });
-      queryClient.invalidateQueries(['notifications']);
-      setActiveTab('communication');
-      setNotifPopoverOpen(false);
-      return;
-    }
-
-    const res = await base44.functions.invoke('communication', {
-      action: 'dismissMessageNotification',
-      notification_id: note.id,
-      message_id: note.related_entity_id,
-    });
-
-    if (res.data?.error) {
-      throw new Error(res.data.error);
-    }
-
-    queryClient.invalidateQueries(['notifications']);
-    queryClient.invalidateQueries(['admin-notifications-panel']);
-    queryClient.invalidateQueries(['admin-conversations']);
-    toast.success("Message notification dismissed");
-  }, [queryClient]);
-
-  const handleDismiss = useCallback(async (note) => {
-    try {
-      await base44.entities.Notification.delete(note.id);
-      const user = await base44.auth.me();
-      await base44.entities.AuditLog.create({
-        action: 'dismiss',
-        entity_type: 'Notification',
-        entity_id: note.id,
-        details: `Notification dismissed: "${note.message}"`,
-        performed_by: user.email,
-        timestamp: new Date().toISOString()
-      });
-      queryClient.invalidateQueries(['notifications']);
-      toast.success("Notification dismissed");
-    } catch (err) {
-      toast.error("Failed to dismiss notification");
-    }
+  const handleMessageAction = useCallback(async (note) => {
+    await base44.entities.Notification.update(note.id, { is_read: true });
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    setActiveTab('communication');
+    setNotifPopoverOpen(false);
   }, [queryClient]);
 
   const handleNotificationClick = useCallback(async (note) => {
        if (!note.is_read) {
            try {
                await base44.entities.Notification.update(note.id, { is_read: true });
-               queryClient.invalidateQueries(['notifications']);
+               queryClient.invalidateQueries({ queryKey: ['notifications'] });
            } catch (err) { /* silent */ }
        }
        if (note.link) {
@@ -499,12 +418,14 @@ function AdminDashboard() {
                             <h4 className="font-semibold text-stone-900 text-sm">
                                 Notifications {unreadCount > 0 && <span className="text-red-600">({unreadCount} unread)</span>}
                             </h4>
-                            <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-stone-700" disabled={dismissibleNotes.length === 0} onClick={dismissAllNotifications}>
-                              Dismiss All
+                            <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-stone-700" disabled={dismissDisabled || !notifications.length} onClick={() => dismissal.mutate({ all: true })}>
+                              {dismissal.isPending && dismissal.variables?.all ? 'Dismissing…' : 'Dismiss All'}
                             </Button>
                         </div>
                         <div className="max-h-[400px] overflow-y-auto overscroll-contain">
-                            {notifications.length === 0 ? (
+                            {loadingNotifications || notificationLoadFailed ? (
+                                <p className="p-4 text-center text-sm text-stone-500" role="status">{loadingNotifications ? 'Loading notifications…' : 'Could not load notifications.'}</p>
+                            ) : notifications.length === 0 ? (
                                 <p className="p-4 text-center text-sm text-stone-500">No new notifications</p>
                             ) : (
                                 notifications.map((note) => (
@@ -516,6 +437,7 @@ function AdminDashboard() {
                                       onEventAction={handleEventAction}
                                       onMessageAction={handleMessageAction}
                                       onDismiss={handleDismiss}
+                                      dismissDisabled={dismissDisabled}
                                     />
                                 ))
                             )}

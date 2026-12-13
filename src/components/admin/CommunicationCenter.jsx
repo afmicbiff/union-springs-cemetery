@@ -15,7 +15,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { toast } from 'sonner';
 import { format, parseISO, isValid } from 'date-fns';
 import AIEmailAssistant from './AIEmailAssistant';
-import { filterEntity } from "@/components/gov/dataClient";
+import useNotificationDismissal, { loadAdminNotifications } from '@/components/admin/useNotificationDismissal';
+import { useAuth } from '@/lib/AuthContext';
 
 // Safe date formatting helper
 function safeFormatDate(dateStr, formatStr = 'MMM d') {
@@ -93,83 +94,21 @@ export default memo(CommunicationCenter);
 const NotificationsPanel = memo(function NotificationsPanel({ onNavigate }) {
   const queryClient = useQueryClient();
 
+  const { user } = useAuth();
+  const dismissal = useNotificationDismissal();
+  const dismissDisabled = user?.role !== 'admin' || dismissal.isPending;
   const { data: notifications = [], isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['admin-notifications-panel'],
-    queryFn: ({ signal }) => filterEntity(
-      'Notification',
-      {},
-      { sort: '-created_at', limit: 50, select: ['id','message','type','is_read','related_entity_type','related_entity_id','link','created_at'] },
-      { signal }
-    ),
-    initialData: [],
+    queryKey: ['admin-notifications-panel', user?.id],
+    queryFn: () => loadAdminNotifications(user.email, 50),
+    enabled: Boolean(user?.email),
     staleTime: 30_000,
     retry: 2,
   });
-
   const unreadCount = useMemo(() => notifications.filter(n => !n.is_read).length, [notifications]);
-
-  const dismissibleNotes = useMemo(() => notifications.filter(note => 
-    !(note?.related_entity_type === 'task' || note?.related_entity_type === 'event' || (note?.message && note.message.toLowerCase().includes('event')))
-  ), [notifications]);
-
-  const dismissAllNotifications = useCallback(async () => {
-    try {
-      const user = await base44.auth.me().catch(() => null);
-      await Promise.all(dismissibleNotes.map(async (note) => {
-        if (note?.related_entity_type === 'message' || note?.type === 'message') {
-          const res = await base44.functions.invoke('communication', {
-            action: 'dismissMessageNotification',
-            notification_id: note.id,
-            message_id: note.related_entity_id,
-          });
-          if (res.data?.error) throw new Error(res.data.error);
-        } else {
-          await base44.entities.Notification.delete(note.id);
-        }
-
-        if (user?.email) {
-          await base44.entities.AuditLog.create({
-            action: 'dismiss',
-            entity_type: 'Notification',
-            entity_id: note.id,
-            details: `Notification dismissed: "${note.message || ''}"`,
-            performed_by: user.email,
-            timestamp: new Date().toISOString()
-          });
-        }
-      }));
-      queryClient.invalidateQueries(['admin-notifications-panel']);
-      queryClient.invalidateQueries(['notifications']);
-      queryClient.invalidateQueries(['admin-conversations']);
-      toast.success('Dismissed all notifications');
-    } catch (err) {
-      toast.error('Failed to dismiss all');
-    }
-  }, [dismissibleNotes, queryClient]);
 
   const handleNotificationAction = useCallback(async (note, action) => {
     try {
-      if (action === 'dismiss') {
-        await base44.entities.Notification.delete(note.id);
-        const user = await base44.auth.me();
-        await base44.entities.AuditLog.create({
-          action: 'dismiss',
-          entity_type: 'Notification',
-          entity_id: note.id,
-          details: `Notification dismissed: "${note.message}"`,
-          performed_by: user.email,
-          timestamp: new Date().toISOString()
-        });
-        toast.success("Notification dismissed");
-      } else if (action === 'dismissMessage') {
-        const res = await base44.functions.invoke('communication', {
-          action: 'dismissMessageNotification',
-          notification_id: note.id,
-          message_id: note.related_entity_id,
-        });
-        if (res.data?.error) throw new Error(res.data.error);
-        toast.success("Message notification dismissed");
-      } else if (action === 'markRead') {
+      if (action === 'markRead') {
         await base44.entities.Notification.update(note.id, { is_read: true });
         toast.success("Marked as read");
       } else if (action === 'completeTask') {
@@ -181,12 +120,12 @@ const NotificationsPanel = memo(function NotificationsPanel({ onNavigate }) {
         queryClient.invalidateQueries(['tasks']);
         toast.success("Task Completed");
       }
-      queryClient.invalidateQueries(['admin-notifications-panel']);
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications-panel'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     } catch (err) {
       if (err.message && (err.message.includes("not found") || err.message.includes("404"))) {
         await base44.entities.Notification.update(note.id, { is_read: true });
-        queryClient.invalidateQueries(['admin-notifications-panel']);
+        queryClient.invalidateQueries({ queryKey: ['admin-notifications-panel'] });
         toast.error("Item not found. Notification cleared.");
       } else {
         toast.error("Action failed: " + err.message);
@@ -226,8 +165,8 @@ const NotificationsPanel = memo(function NotificationsPanel({ onNavigate }) {
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading || isFetching} className="h-9">
             <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} /> Refresh
           </Button>
-          <Button variant="outline" size="sm" onClick={dismissAllNotifications} disabled={dismissibleNotes.length === 0} className="h-9 text-red-600 hover:text-red-700 hover:bg-red-50">
-            <Trash2 className="w-4 h-4 mr-2" /> Dismiss All
+          <Button variant="outline" size="sm" onClick={() => dismissal.mutate({ all: true })} disabled={dismissDisabled || !notifications.length} className="h-9 text-red-600 hover:text-red-700 hover:bg-red-50">
+            <Trash2 className="w-4 h-4 mr-2" /> {dismissal.isPending && dismissal.variables?.all ? 'Dismissing…' : 'Dismiss All'}
           </Button>
         </div>
       </div>
@@ -280,9 +219,6 @@ const NotificationsPanel = memo(function NotificationsPanel({ onNavigate }) {
                         <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-teal-700 bg-teal-50 border-teal-200 hover:bg-teal-100" onClick={() => { handleNotificationAction(note, 'markRead'); handleNavigate(note); }}>
                           <Mail className="w-3 h-3 mr-1" /> View Message
                         </Button>
-                        <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-green-700 bg-green-50 border-green-200 hover:bg-green-100" onClick={() => handleNotificationAction(note, 'dismissMessage')}>
-                          <Check className="w-3 h-3 mr-1" /> Dismiss
-                        </Button>
                       </>
                     ) : (note.related_entity_type === 'event' || (note.message && note.message.toLowerCase().includes('event'))) ? (
                       <>
@@ -290,11 +226,10 @@ const NotificationsPanel = memo(function NotificationsPanel({ onNavigate }) {
                           <Check className="w-3 h-3 mr-1" /> Complete
                         </Button>
                       </>
-                    ) : (
-                      <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-stone-600 bg-stone-50 border-stone-200 hover:bg-stone-100" onClick={() => handleNotificationAction(note, 'dismiss')}>
-                        <X className="w-3 h-3 mr-1" /> Dismiss
-                      </Button>
-                    )}
+                    ) : null}
+                    <Button size="sm" variant="outline" className="h-7 text-[11px] px-2 text-stone-600 bg-stone-50 border-stone-200 hover:bg-stone-100" disabled={dismissDisabled} onClick={() => dismissal.mutate({ id: note.id })}>
+                      <X className="w-3 h-3 mr-1" /> Dismiss
+                    </Button>
                   </div>
                 </div>
               </div>
