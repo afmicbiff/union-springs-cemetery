@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useCallback, memo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { auditLogFilter, auditLogPage } from '@/components/admin/auditLogSearch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { 
-    format, isSameDay, isSameMonth, parseISO, isValid,
-    startOfWeek, endOfWeek, getYear, getMonth, getWeek, 
+    format, isSameMonth, parseISO, isValid,
+    startOfWeek, endOfWeek, getWeek,
     startOfMonth, endOfMonth,
     eachDayOfInterval, eachWeekOfInterval
 } from 'date-fns';
@@ -49,7 +50,7 @@ const LogRow = memo(function LogRow({ log, onDelete, getActionColor }) {
     return (
         <TableRow className="group hover:bg-stone-50 transition-colors">
             <TableCell className="text-[10px] sm:text-xs text-stone-500 font-mono whitespace-nowrap">
-                {safeFormatDate(log.timestamp, 'MM/dd HH:mm')}
+                {safeFormatDate(log.timestamp, 'yyyy-MM-dd HH:mm')}
                 <span className="hidden md:inline">{safeFormatDate(log.timestamp, ':ss')}</span>
             </TableCell>
             <TableCell className="text-xs sm:text-sm font-medium text-stone-700">
@@ -77,21 +78,29 @@ const LogRow = memo(function LogRow({ log, onDelete, getActionColor }) {
                 <p className="truncate" title={log.details}>{log.details || '-'}</p>
             </TableCell>
             <TableCell>
-                <Button
+                {onDelete && <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 sm:h-8 sm:w-8 text-stone-400 opacity-0 group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 transition-all touch-manipulation"
+                    aria-label="Delete log entry"
+                    className="h-7 w-7 sm:h-8 sm:w-8 text-stone-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-red-600 hover:bg-red-50 transition-all touch-manipulation"
                     onClick={handleDelete}
                 >
                     <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </Button>
+                </Button>}
             </TableCell>
         </TableRow>
     );
 });
 
 function AuditLogViewer() {
-    const [searchTerm, setSearchTerm] = useState("");
+    const [searchTerm, setSearchTerm] = useState('');
+    const [search, setSearch] = useState('');
+    const [view, setView] = useState('live');
+    const [exporting, setExporting] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setSearch(searchTerm), 300);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
     
     // Drill-down State
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
@@ -101,76 +110,14 @@ function AuditLogViewer() {
 
     const queryClient = useQueryClient();
 
-    // Fetch Logs with caching and error handling
-    const { data: logs, isLoading, isError, refetch, isFetching } = useQuery({
-        queryKey: ['audit-logs'],
-        queryFn: () => base44.entities.AuditLog.list('-timestamp', 2000),
-        initialData: [],
-        staleTime: 60_000,
-        gcTime: 5 * 60_000,
-        refetchOnWindowFocus: false,
-        retry: 2,
-    });
-
-    // Delete Log Mutation
     const deleteLogMutation = useMutation({
-        mutationFn: async (id) => {
-            await base44.entities.AuditLog.delete(id);
-        },
+        mutationFn: id => base44.entities.AuditLog.delete(id),
         onSuccess: () => {
-            queryClient.invalidateQueries(['audit-logs']);
-            toast.success("Log entry deleted permanently (no trace).");
+            queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+            toast.success('Removed from live logs. Any archived copy is retained.');
         },
-        onError: (err) => toast.error("Failed to delete log: " + err.message)
+        onError: err => toast.error('Failed to delete log: ' + err.message),
     });
-
-    // --- filtering logic with safe date parsing ---
-    const filteredLogs = useMemo(() => {
-        if (!logs || !Array.isArray(logs)) return [];
-
-        return logs.filter(log => {
-            const logDate = safeParseISO(log.timestamp);
-            if (!logDate) return false; // Skip invalid dates
-            
-            // 1. Year Filter
-            if (selectedYear !== "all") {
-                if (getYear(logDate).toString() !== selectedYear) return false;
-            }
-
-            // 2. Month Filter
-            if (selectedMonth !== "all") {
-                if (getMonth(logDate).toString() !== selectedMonth) return false;
-            }
-
-            // 3. Week Filter (Week of Year)
-            if (selectedWeek !== "all") {
-                if (getWeek(logDate).toString() !== selectedWeek) return false;
-            }
-
-            // 4. Day Filter
-            if (selectedDay !== "all") {
-                const dayDate = safeParseISO(selectedDay);
-                if (!dayDate || !isSameDay(logDate, dayDate)) return false;
-            }
-
-            // 5. Search
-            if (searchTerm) {
-                const term = searchTerm.toLowerCase();
-                const searchString = `
-                    ${log.action || ''} 
-                    ${log.entity_type || ''} 
-                    ${log.details || ''} 
-                    ${log.performed_by || ''}
-                    ${log.entity_id || ''}
-                `.toLowerCase();
-                
-                const terms = term.split(/\s+/).filter(Boolean);
-                return terms.every(t => searchString.includes(t));
-            }
-
-            return true;
-        });
-    }, [logs, searchTerm, selectedYear, selectedMonth, selectedWeek, selectedDay]);
 
     // --- dropdown options generation ---
     const availableYears = useMemo(() => {
@@ -218,8 +165,30 @@ function AuditLogViewer() {
     }, [selectedYear, selectedMonth, selectedWeek, availableWeeks]);
 
 
+    const entity = view === 'archive' ? base44.entities.AuditLogArchive : base44.entities.AuditLog;
+    const filter = useMemo(() => auditLogFilter({ year: selectedYear, month: selectedMonth, week: selectedWeek, day: selectedDay, weeks: availableWeeks, search }),
+        [selectedYear, selectedMonth, selectedWeek, selectedDay, availableWeeks, search]);
+    const { data, isLoading, isError, refetch, isFetching, fetchNextPage, hasNextPage } = useInfiniteQuery({
+        queryKey: ['audit-logs', view, filter],
+        queryFn: ({ pageParam }) => auditLogPage(entity, filter, pageParam),
+        initialPageParam: null,
+        getNextPageParam: page => page.has_more ? page.next_cursor : undefined,
+        staleTime: 60_000,
+        refetchOnWindowFocus: false,
+    });
+    const filteredLogs = useMemo(() => data?.pages.flatMap(page => page.items) ?? [], [data]);
+
     // --- PDF Export with safe formatting ---
-    const handleExportPDF = useCallback((scope) => {
+    const handleExportPDF = useCallback(async (scope) => {
+        setExporting(true);
+        try {
+            const exportLogs = [];
+            let cursor;
+            do {
+                const page = await auditLogPage(entity, filter, cursor);
+                exportLogs.push(...page.items);
+                cursor = page.has_more ? page.next_cursor : undefined;
+            } while (cursor);
         const doc = new jsPDF();
         
         doc.setFontSize(20);
@@ -228,7 +197,7 @@ function AuditLogViewer() {
         doc.setFontSize(10);
         doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 30);
         doc.text(`Scope: ${scope.toUpperCase()}`, 20, 35);
-        doc.text(`Entries: ${filteredLogs.length}`, 20, 40);
+        doc.text(`Entries: ${exportLogs.length}`, 20, 40);
 
         let y = 50;
         doc.setFontSize(10);
@@ -241,7 +210,7 @@ function AuditLogViewer() {
 
         y += 10;
 
-        filteredLogs.forEach(log => {
+        exportLogs.forEach(log => {
             if (y > 270) {
                 doc.addPage();
                 y = 20;
@@ -260,7 +229,12 @@ function AuditLogViewer() {
 
         doc.save(`audit_logs_${scope}_${format(new Date(), 'yyyyMMdd')}.pdf`);
         toast.success(`Exported ${scope} logs to PDF`);
-    }, [filteredLogs]);
+        } catch {
+            toast.error('Could not export system logs. Try again.');
+        } finally {
+            setExporting(false);
+        }
+    }, [entity, filter]);
 
     // Memoized callbacks for handlers
     const handleDeleteLog = useCallback((id) => {
@@ -302,13 +276,16 @@ function AuditLogViewer() {
         }
     }, []);
 
-    // Error state
-    if (isError) {
+    // Keep the view switch available if either source fails.
+    if (isError && !data) {
         return (
             <Card className="h-full border-stone-200 shadow-sm">
                 <CardContent className="flex flex-col items-center justify-center py-16">
                     <AlertCircle className="w-12 h-12 text-red-400 mb-4" />
-                    <p className="text-stone-600 mb-4 text-center">Failed to load system logs</p>
+                    <p className="text-stone-600 mb-4 text-center">Failed to load {view === 'archive' ? 'archived' : 'live'} system logs</p>
+                    <Button variant="ghost" onClick={() => setView(view === 'archive' ? 'live' : 'archive')}>
+                        {view === 'archive' ? 'Back to live logs' : 'View daily archive'}
+                    </Button>
                     <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
                         {isFetching ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
                         Try Again
@@ -328,7 +305,7 @@ function AuditLogViewer() {
                             System Logs
                         </CardTitle>
                         <CardDescription className="text-xs sm:text-sm">
-                            Drill down into historical system logs with filtering and export.
+                            {view === 'archive' ? 'Search saved copies of completed days. The archive updates nightly (Eastern time).' : 'Search live system logs or switch to the daily archive.'}
                         </CardDescription>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -337,17 +314,17 @@ function AuditLogViewer() {
                             <span className="hidden sm:inline ml-1">Refresh</span>
                         </Button>
                         {selectedMonth !== 'all' && (
-                            <Button variant="outline" size="sm" onClick={() => handleExportPDF('month')} className="h-8 text-xs">
+                            <Button variant="outline" size="sm" disabled={exporting || isLoading || search !== searchTerm} onClick={() => handleExportPDF('month')} className="h-8 text-xs">
                                 <FileDown className="w-3.5 h-3.5 sm:mr-1" /> <span className="hidden sm:inline">Month</span>
                             </Button>
                         )}
                         {selectedWeek !== 'all' && (
-                            <Button variant="outline" size="sm" onClick={() => handleExportPDF('week')} className="h-8 text-xs">
+                            <Button variant="outline" size="sm" disabled={exporting || isLoading || search !== searchTerm} onClick={() => handleExportPDF('week')} className="h-8 text-xs">
                                 <FileDown className="w-3.5 h-3.5 sm:mr-1" /> <span className="hidden sm:inline">Week</span>
                             </Button>
                         )}
                         {selectedDay !== 'all' && (
-                            <Button variant="outline" size="sm" onClick={() => handleExportPDF('day')} className="h-8 text-xs">
+                            <Button variant="outline" size="sm" disabled={exporting || isLoading || search !== searchTerm} onClick={() => handleExportPDF('day')} className="h-8 text-xs">
                                 <FileDown className="w-3.5 h-3.5 sm:mr-1" /> <span className="hidden sm:inline">Day</span>
                             </Button>
                         )}
@@ -355,6 +332,10 @@ function AuditLogViewer() {
                 </div>
             </CardHeader>
             <CardContent className="px-3 sm:px-6">
+                <div className="flex flex-wrap gap-2 mb-3" aria-label="System log source">
+                    <Button size="sm" variant={view === 'live' ? 'default' : 'outline'} aria-pressed={view === 'live'} onClick={() => setView('live')}>Live logs</Button>
+                    <Button size="sm" variant={view === 'archive' ? 'default' : 'outline'} aria-pressed={view === 'archive'} onClick={() => setView('archive')}>Daily archive</Button>
+                </div>
                 {/* Hierarchical Toolbar */}
                 <div className="space-y-3 mb-4 p-3 sm:p-4 bg-stone-50 rounded-lg border border-stone-200">
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
@@ -424,7 +405,7 @@ function AuditLogViewer() {
                         </div>
                     </div>
                     <div className="text-[10px] sm:text-xs text-stone-500">
-                        Showing {filteredLogs.length} of {logs?.length || 0} entries
+                        {filteredLogs.length} {view === 'archive' ? 'archived' : 'live'} entries loaded{hasNextPage ? ' · More results available' : ''}
                     </div>
                 </div>
 
@@ -458,11 +439,11 @@ function AuditLogViewer() {
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                filteredLogs.slice(0, 200).map((log) => (
+                                filteredLogs.map((log) => (
                                     <LogRow 
                                         key={log.id} 
                                         log={log} 
-                                        onDelete={handleDeleteLog}
+                                        onDelete={view === 'live' ? handleDeleteLog : undefined}
                                         getActionColor={getActionColor}
                                     />
                                 ))
@@ -470,11 +451,12 @@ function AuditLogViewer() {
                         </TableBody>
                     </Table>
                 </div>
-                {filteredLogs.length > 200 && (
-                    <p className="text-xs text-stone-500 text-center mt-3">
-                        Showing first 200 of {filteredLogs.length} entries. Use filters to narrow results.
-                    </p>
+                {hasNextPage && (
+                    <Button variant="outline" size="sm" className="mt-3" onClick={() => fetchNextPage()} disabled={isFetching}>
+                        {isFetching ? 'Loading…' : 'Load more'}
+                    </Button>
                 )}
+                {isError && <p className="mt-2 text-sm text-destructive" role="status">Could not load more logs. Try again.</p>}
             </CardContent>
         </Card>
     );

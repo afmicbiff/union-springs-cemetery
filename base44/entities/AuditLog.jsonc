@@ -34,6 +34,11 @@
     "timestamp": {
       "type": "string",
       "format": "date-time"
+    },
+    "archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the system verified the archived copy"
     }
   },
   "required": [

@@ -1,0 +1,44 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_system_log_archive",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "archive_logs": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "archiveSystemLogs",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Archive system logs from completed days"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "5 0 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Preserves searchable copies of system audit entries from completed days without deleting original records.",
+  "name": "Daily System Log Archive"
+}

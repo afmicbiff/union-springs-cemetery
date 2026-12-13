@@ -1,0 +1,57 @@
+{
+  "name": "AuditLogArchive",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string"
+    },
+    "archive_day": {
+      "type": "string",
+      "format": "date",
+      "description": "Day of the original event in America/New_York"
+    },
+    "action": {
+      "type": "string"
+    },
+    "entity_type": {
+      "type": "string"
+    },
+    "entity_id": {
+      "type": "string"
+    },
+    "details": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "performed_by": {
+      "type": "string"
+    },
+    "ip_address": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "source_id",
+    "archive_day",
+    "action",
+    "entity_type",
+    "performed_by",
+    "timestamp"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
