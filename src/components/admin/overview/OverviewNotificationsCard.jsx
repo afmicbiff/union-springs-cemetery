@@ -60,7 +60,7 @@ const OverviewNotificationsCard = memo(function OverviewNotificationsCard() {
   const { data: unread = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["overview-notifications"],
     queryFn: () => base44.entities.Notification.filter({ is_read: false }, "-created_at", 10),
-    initialData: [],
+    refetchOnMount: 'always',
     staleTime: 60 * 1000,
     gcTime: 2 * 60 * 1000,
     refetchInterval: 90000, // 90s for better mobile battery

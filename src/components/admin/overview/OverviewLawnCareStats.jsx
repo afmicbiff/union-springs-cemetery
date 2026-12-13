@@ -10,7 +10,7 @@ const OverviewLawnCareStats = memo(function OverviewLawnCareStats() {
   const { data: schedules = [], isLoading } = useQuery({
     queryKey: ["lawncare-schedules-overview"],
     queryFn: () => base44.entities.LawnCareSchedule.list("-created_date", 100),
-    initialData: [],
+    refetchOnMount: 'always',
     staleTime: 10 * 60_000, // Lawn care data changes infrequently
     gcTime: 15 * 60_000,
     refetchOnWindowFocus: false,

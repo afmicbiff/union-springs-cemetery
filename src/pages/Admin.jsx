@@ -439,7 +439,7 @@ function AdminDashboard() {
 
   // Memoize tabs to prevent recreation on every render
   const tabs = useMemo(() => [
-      { id: "overview", label: "Overview", component: <AdminOverview /> },
+      { id: "overview", label: "Overview", component: <AdminOverview onNavigate={setActiveTab} /> },
       { id: "deceased", label: "Deceased", component: <DeceasedManager /> },
       { id: "reservations", label: "Sales", component: <AdminReservations /> },
       { id: "plots", label: "Plots", component: <AdminPlots /> },

@@ -38,17 +38,28 @@ class CardErrorBoundary extends React.Component {
   }
 }
 
-export default function AdminOverview() {
+import useOverviewUpdates from '@/components/admin/overview/useOverviewUpdates';
+import BudgetSummary from '@/components/admin/overview/BudgetSummary';
+import StaffSummary from '@/components/admin/overview/StaffSummary';
+import { useAuth } from '@/lib/AuthContext';
+
+export default function AdminOverview({onNavigate}) {
+    const day = useOverviewUpdates();
+    const {user} = useAuth();
 
 
 
     return (
         <div className="space-y-6">
-            {/* Primary Cards Grid */}
+            <div className="flex justify-between items-baseline flex-wrap gap-2"><h2>Daily operations</h2><span className="text-sm text-muted-foreground">{new Date(day+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})} · Central time</span></div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {user?.role === 'admin' && <CardErrorBoundary><StaffSummary onNavigate={onNavigate}/></CardErrorBoundary>}
+                <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewTasksCard day={day} onNavigate={onNavigate}/></Suspense></CardErrorBoundary>
+                <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewCalendarCard onNavigate={onNavigate}/></Suspense></CardErrorBoundary>
+            </div>
+            {user?.role === 'admin' && <CardErrorBoundary><BudgetSummary key={day.slice(0,4)} day={day} onNavigate={onNavigate}/></CardErrorBoundary>}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewCalendarCard /></Suspense></CardErrorBoundary>
                 <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewNewsCard /></Suspense></CardErrorBoundary>
-                <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewTasksCard /></Suspense></CardErrorBoundary>
                 <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewNotificationsCard /></Suspense></CardErrorBoundary>
                 <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewSalesCard /></Suspense></CardErrorBoundary>
                 <CardErrorBoundary><Suspense fallback={<CardSkeleton />}><OverviewPlotsCard /></Suspense></CardErrorBoundary>

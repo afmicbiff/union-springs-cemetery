@@ -6,29 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Map, Loader2 } from "lucide-react";
 
 const OverviewPlotsCard = memo(function OverviewPlotsCard() {
-  // Fetch only necessary fields to reduce payload size
-  const { data: plots = [], isLoading } = useQuery({
-    queryKey: ["overview-plots-counts"],
-    queryFn: () => base44.entities.Plot.list("-created_date", 2000),
-    initialData: [],
-    staleTime: 10 * 60_000, // 10 min - plot counts don't change often
-    gcTime: 15 * 60_000,
-    refetchOnWindowFocus: false,
-    select: (data) => {
-      // Compute counts in select to memoize
-      return (data || []).reduce(
-        (acc, p) => {
-          const s = p.status || "Unknown";
-          acc.total += 1;
-          acc[s] = (acc[s] || 0) + 1;
-          return acc;
-        },
-        { total: 0, Available: 0, Reserved: 0, Occupied: 0, Veteran: 0 }
-      );
+  const {data: counts, isLoading, isError, refetch} = useQuery({
+    queryKey:['overview-plots-counts'],
+    queryFn:async()=>{
+      const [total,groups] = await Promise.all([base44.entities.Plot.count({}),base44.entities.Plot.aggregate({groupBy:'status'})]);
+      return {Available:0,Reserved:0,Occupied:0,Veteran:0,...Object.fromEntries(groups.rows.map(r=>[r.status,r.count])),total};
     }
   });
-
-  const counts = plots;
+  if(isError) return <Card className="p-5"><button onClick={()=>refetch()}>Plots unavailable · Retry</button></Card>;
 
   return (
     <Card>

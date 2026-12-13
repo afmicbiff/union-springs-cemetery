@@ -21,7 +21,7 @@ const OverviewNewsCard = memo(function OverviewNewsCard() {
   const { data: announcements = [], isLoading, isError, error } = useQuery({
     queryKey: ["overview-announcements"],
     queryFn: () => base44.entities.Announcement.list("-date", 10),
-    initialData: [],
+    refetchOnMount: 'always',
     staleTime: 10 * 60_000,
     gcTime: 15 * 60_000,
     refetchOnWindowFocus: false,

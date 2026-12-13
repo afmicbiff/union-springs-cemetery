@@ -7,26 +7,21 @@ import { DollarSign, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 const OverviewSalesCard = memo(function OverviewSalesCard() {
-  const { data: reservations = [], isLoading } = useQuery({
-    queryKey: ["overview-reservations"],
-    queryFn: () => base44.entities.NewPlotReservation.list("-requested_date", 50),
-    initialData: [],
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const pending = useMemo(() => 
-    (reservations || []).filter((r) => r.status === "Pending" || r.status === "Pending Review").slice(0, 3),
-    [reservations]
-  );
+  const {data,isLoading,isError,refetch} = useQuery({queryKey:['overview-reservations'],queryFn:async()=>{
+    const query = {status:{$in:['Pending','Pending Review']}};
+    const reservations = base44.entities.NewPlotReservation;
+    const [count,pending] = await Promise.all([reservations.count(query),reservations.filter(query,'-requested_date',3)]);
+    return {count,pending};
+  }});
+  if(isError) return <Card className="p-5"><button onClick={()=>refetch()}>Reservations unavailable · Retry</button></Card>;
+  const pending = data?.pending ?? [];
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
           <DollarSign className="h-4 w-4 text-stone-500" /> Sales (Reservations)
-          {!isLoading && <Badge variant="outline" className="ml-1 text-[10px]">{pending.length}</Badge>}
+          {!isLoading && <Badge variant="outline" className="ml-1 text-[10px]">{data.count}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent>

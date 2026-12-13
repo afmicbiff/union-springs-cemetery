@@ -6,30 +6,24 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, Loader2 } from "lucide-react";
 import { format, parseISO, isAfter } from "date-fns";
 
-const OverviewCalendarCard = memo(function OverviewCalendarCard() {
-  const { data: events = [], isLoading } = useQuery({
-    queryKey: ["overview-events"],
-    queryFn: () => base44.entities.Event.list("-start_time", 50),
-    initialData: [],
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
+const OverviewCalendarCard = memo(function OverviewCalendarCard({onNavigate}) {
+  const { data: upcoming = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['overview-events'],
+    queryFn: async () => (await base44.entities.Event.filter({start_time:{$gte:new Date().toISOString()}},{sort:'start_time',limit:3})).items,
   });
-
-  const upcoming = useMemo(() => 
-    (events || [])
-      .filter((e) => e.start_time && isAfter(parseISO(e.start_time), new Date()))
-      .sort((a, b) => new Date(a.start_time) - new Date(b.start_time))
-      .slice(0, 3),
-    [events]
-  );
+  React.useEffect(()=>{
+    if (!upcoming.length) return;
+    const timer = setTimeout(()=>refetch(), Math.min(2147483647, Math.max(1000, Date.parse(upcoming[0].start_time)-Date.now()+100)));
+    return ()=>clearTimeout(timer);
+  },[upcoming,refetch]);
+  if(isError) return <Card className="p-5"><button onClick={()=>refetch()}>Events unavailable · Retry</button></Card>;
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-stone-500" /> Calendar
-          {!isLoading && <Badge variant="outline" className="ml-1 text-[10px]">{upcoming.length}</Badge>}
+          <Calendar className="h-4 w-4 text-stone-500" /> Upcoming events
+          <button className="text-teal-800 hover:underline text-xs" onClick={()=>onNavigate('calendar')}>Calendar ↗</button>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -42,7 +36,7 @@ const OverviewCalendarCard = memo(function OverviewCalendarCard() {
             {upcoming.map((e) => (
               <div key={e.id} className="text-sm">
                 <div className="font-medium line-clamp-1">{e.title}</div>
-                <div className="text-xs text-stone-500">{format(parseISO(e.start_time), "MMM d, h:mm a")}</div>
+                <div className="text-xs text-stone-500">{new Date(e.start_time).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</div>
               </div>
             ))}
           </div>
