@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from "@/api/base44Client";
+import openPrivateDocument from '@/components/documents/openPrivateDocument';
 import { Button } from "@/components/ui/button";
 import { Loader2, ExternalLink, Lock } from 'lucide-react';
 import { toast } from "sonner";
@@ -12,7 +12,8 @@ export default function SecureFileLink({ doc }) {
         
         // If it's a legacy public URL, just open it
         if (doc.url && !doc.file_uri) {
-            window.open(doc.url, '_blank');
+            if (!/^https:\/\//i.test(doc.url)) return toast.error('This legacy link needs administrator review.');
+            window.open(doc.url, '_blank', 'noopener,noreferrer');
             return;
         }
 
@@ -20,13 +21,7 @@ export default function SecureFileLink({ doc }) {
         if (doc.file_uri) {
             setIsLoading(true);
             try {
-                const res = await base44.functions.invoke('getSafeFileDownload', { file_uri: doc.file_uri });
-                if (res.data?.signed_url) {
-                    window.open(res.data.signed_url, '_blank', 'noopener');
-                } else {
-                    const msg = res.data?.error || 'Blocked by security policy';
-                    toast.error(msg);
-                }
+                await openPrivateDocument(doc.file_uri);
             } catch (error) {
                 console.error("Failed to sign URL:", error);
                 toast.error("Failed to access secure file: " + error.message);

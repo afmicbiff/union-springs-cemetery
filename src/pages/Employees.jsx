@@ -38,16 +38,17 @@ function EmployeesPage() {
         if (!isAuthLoading) {
             if (!user) {
                 base44.auth.redirectToLogin(window.location.pathname);
-            } else if (user.role !== 'admin') {
-                window.location.href = '/';
+            
             }
         }
     }, [user, isAuthLoading]);
 
-    const { data: employeeProfile } = useQuery({
+    const { data: employeeProfile, isLoading: checkingProfile, error: profileError } = useQuery({
+        retry: false,
         queryKey: ['my-employee-profile-page', user?.email],
         queryFn: async () => {
             if (!user?.email) return null;
+            if (user.role !== 'admin') return {id:(await base44.functions.invoke('portalDocuments',{action:'list',kind:'Employee'})).data.id};
             const res = await base44.entities.Employee.filter({ email: user.email }, '-created_date', 1);
             return res[0] || null;
         },
@@ -76,6 +77,11 @@ function EmployeesPage() {
 
     if (isAuthLoading || !user) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
 
+    if (user.role !== 'admin') {
+        if (checkingProfile) return <TabLoader />;
+        if (profileError || !employeeProfile?.id) return <p className="p-8">Employee documents unavailable. Please confirm your active employee account with the administrator.</p>;
+        return <div className="p-4"><React.Suspense fallback={<TabLoader />}><EmployeeDocuments selfService employeeId={employeeProfile.id} /></React.Suspense></div>;
+    }
     if (employeeProfile && employeeProfile.status === 'inactive') {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-stone-50 p-4">

@@ -1,49 +1,32 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { scanDocument } from '../../shared/documentScan.ts';
 
-const API_KEY = Deno.env.get('CLOUDMERSIVE_API_KEY');
-
-async function scan(base44, fileUri) {
-  // Create short-lived signed URL and stream to Cloudmersive
-  const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri, expires_in: 120 });
-  const fileRes = await fetch(signed_url);
-  const fileBuf = new Uint8Array(await fileRes.arrayBuffer());
-  const fd = new FormData();
-  fd.append('inputFile', new Blob([fileBuf]), 'file.bin');
-  const scanRes = await fetch('https://api.cloudmersive.com/virus/scan/file', { method: 'POST', headers: { 'Apikey': API_KEY }, body: fd });
-  const scanJson = await scanRes.json().catch(() => ({}));
-  const clean = !!scanJson.CleanResult || (scanJson.FoundViruses == null || (Array.isArray(scanJson.FoundViruses) && scanJson.FoundViruses.length === 0));
-  const threats = Array.isArray(scanJson.FoundViruses) ? scanJson.FoundViruses.map(v => v.VirusName || v.Name || JSON.stringify(v)) : [];
-  return { clean, threats, scanJson };
-}
-
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-
-    if (!API_KEY) return Response.json({ error: 'Cloudmersive API key not configured' }, { status: 500 });
-
-    const { file_uri } = await req.json();
-    if (!file_uri) return Response.json({ error: 'file_uri required' }, { status: 400 });
-
-    // Permission check: Non-admins can only access their own member documents
+    if (!user?.email) return Response.json({error:'Unauthorized'}, {status:401});
+    const {file_uri, reservationId} = await req.json().catch(() => ({}));
+    if (typeof file_uri !== 'string' || !file_uri) return Response.json({error:'File required'}, {status:400});
+    const service = base44.asServiceRole;
     if (user.role !== 'admin') {
-      try {
-        const members = await base44.asServiceRole.entities.Member.filter({ email_primary: user.email }, null, 5);
-        const allowed = (members || []).some(m => Array.isArray(m.documents) && m.documents.some(d => d.file_uri === file_uri));
-        if (!allowed) {
-          return Response.json({ error: 'Forbidden' }, { status: 403 });
-        }
-      } catch (_e) {
-        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      let allowed = false;
+      if (typeof reservationId === 'string' && reservationId) {
+        const [reservation] = await base44.entities.NewPlotReservation.filter({id:reservationId, requester_email:user.email}, '-created_date', 1);
+        allowed = reservation?.signed_documents?.some(d => d.file_uri === file_uri);
+      } else {
+        const [members, employees] = await Promise.all([
+          base44.entities.Member.filter({email_primary:user.email}, '-created_date', 1),
+          service.entities.Employee.filter({email:user.email, status:'active'}, '-created_date', 2)
+        ]);
+        allowed = members[0]?.documents?.some(d => d.file_uri === file_uri || d.signature_file_uri === file_uri) ||
+          (employees.length === 1 && employees[0].documents?.some(d => d.file_uri === file_uri));
       }
+      if (!allowed) return Response.json({error:'Forbidden'}, {status:403});
     }
-
     const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || '';
     const ua = req.headers.get('user-agent') || '';
-
-    const { clean, threats, scanJson } = await scan(base44, file_uri);
+    const {clean, threats, scanJson} = await scanDocument(service, file_uri);
 
     if (!clean) {
       // Log event
@@ -89,6 +72,6 @@ Deno.serve(async (req) => {
     const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 300 });
     return Response.json({ signed_url });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({error:'File unavailable or scan incomplete'}, {status:503});
   }
-});
+}

@@ -1,4 +1,6 @@
 import React from "react";
+import openPrivateDocument from '@/components/documents/openPrivateDocument';
+import { toast } from 'sonner';
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,9 +80,7 @@ export default function ReservationHistory() {
                         key={d.id || d.file_uri}
                         type="button"
                         onClick={async () => {
-                          const res = await base44.functions.invoke('getSafeFileDownload', { file_uri: d.file_uri });
-                          if (res.data?.signed_url) window.open(res.data.signed_url, '_blank', 'noopener');
-                          else alert(res.data?.error || 'File blocked by security scan');
+                          toast.promise(openPrivateDocument(d.file_uri, r.id), {loading:'Checking document…', success:'Document opened', error:'Could not open this reservation document. Please retry or contact the administrator.'});
                         }}
                         className="inline-flex items-center gap-1 underline"
                       >
@@ -128,7 +128,7 @@ export default function ReservationHistory() {
         <TransferRequestDialog open={!!transferOpenFor} onOpenChange={(o) => { if (!o) setTransferOpenFor(null); }} reservation={transferOpenFor} user={user} />
       )}
       {signOpenFor && (
-        <SignCertificateDialog open={!!signOpenFor} onOpenChange={(o) => { if (!o) setSignOpenFor(null); }} reservation={signOpenFor} />
+        <SignCertificateDialog open={!!signOpenFor} onOpenChange={(o) => { if (!o) { setSignOpenFor(null); q.refetch(); } }} reservation={signOpenFor} />
       )}
       {maintenanceOpenFor && (
         <MaintenanceHistoryDialog
@@ -141,13 +141,4 @@ export default function ReservationHistory() {
       </CardContent>
     </Card>
   );
-}
-
-async function awaitSignedUrl(file_uri) {
-  try {
-    const { data } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 300 });
-    return data?.signed_url || '#';
-  } catch {
-    return '#';
-  }
 }

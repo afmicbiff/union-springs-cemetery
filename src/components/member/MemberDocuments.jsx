@@ -10,6 +10,7 @@ import { FileText, Upload, Trash2, Loader2, AlertCircle, RefreshCw, CheckCircle2
 import { toast } from "sonner";
 import { format, isValid, parseISO } from 'date-fns';
 import SecureFileLink from "@/components/documents/SecureFileLink";
+import savePortalDocument from '@/components/documents/savePortalDocument';
 import SignDocumentDialog from "@/components/documents/SignDocumentDialog";
 
 // Safe date formatter
@@ -136,13 +137,7 @@ const MemberDocuments = memo(function MemberDocuments({ user }) {
             
             if (!uploadRes.file_uri) throw new Error("Upload failed");
 
-            // Security scan
-            const scanRes = await base44.functions.invoke('scanFileForVirus', { file_uri: uploadRes.file_uri, context: 'member_upload' });
-            if (scanRes.data && scanRes.data.clean === false) {
-                throw new Error('Upload blocked: file failed security scan');
-            }
-
-            // B. Update Member Entity with new document reference (versioned)
+            // The portal save scans before attaching the document.
             const newDoc = {
                 id: crypto.randomUUID(),
                 group_id: crypto.randomUUID(),
@@ -156,34 +151,9 @@ const MemberDocuments = memo(function MemberDocuments({ user }) {
                 uploaded_at: new Date().toISOString()
             };
 
-            const updatedDocs = [...documents, newDoc];
-            await base44.entities.Member.update(memberRecord.id, { documents: updatedDocs });
+            await savePortalDocument('Member', memberRecord.id, newDoc);
 
-            // C. Create Notification for Admin (visible in admin dashboard)
-            await base44.entities.Notification.create({
-                message: `New document uploaded by ${memberRecord.first_name || ''} ${memberRecord.last_name || ''}: ${file.name} (${docType})`,
-                type: "document",
-                is_read: false,
-                user_email: null, // null means admin-wide notification
-                related_entity_id: memberRecord.id,
-                related_entity_type: "document",
-                link: `/Admin?tab=documents`,
-                created_at: new Date().toISOString()
-            });
-
-            // D. Also create audit log for document tracking
-            try {
-                await base44.entities.DocumentAuditLog.create({
-                    action: 'upload',
-                    document_id: newDoc.id,
-                    member_id: memberRecord.id,
-                    member_name: `${memberRecord.first_name || ''} ${memberRecord.last_name || ''}`.trim(),
-                    details: `Uploaded ${file.name} (${docType}, ${category})`,
-                    timestamp: new Date().toISOString()
-                });
-            } catch {}
-
-            // Invalidate all relevant queries to sync admin dashboard immediately
+            // Refresh after the server saves and notifies.
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['member-profile'] }),
                 queryClient.invalidateQueries({ queryKey: ['all-member-documents'] }),
@@ -252,11 +222,6 @@ const MemberDocuments = memo(function MemberDocuments({ user }) {
         try {
             setUploading(true);
             const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-            const scanRes = await base44.functions.invoke('scanFileForVirus', { file_uri, context: 'member_version_upload' });
-            if (scanRes.data && scanRes.data.clean === false) {
-                toast.error('Upload blocked: file failed security scan');
-                return;
-            }
             const groupId = baseDoc.group_id || baseDoc.id;
             const groupDocs = documents.filter(d => (d.group_id || d.id) === groupId);
             const nextVersion = Math.max(...groupDocs.map(d => d.version || 1), 1) + 1;
@@ -272,9 +237,8 @@ const MemberDocuments = memo(function MemberDocuments({ user }) {
                 expiration_date: baseDoc.expiration_date || null,
                 uploaded_at: new Date().toISOString()
             };
-            const updatedDocs = [...documents, newDoc];
-            await base44.entities.Member.update(memberRecord.id, { documents: updatedDocs });
-            queryClient.invalidateQueries(['member-profile']);
+            await savePortalDocument('Member', memberRecord.id, newDoc);
+            queryClient.invalidateQueries({queryKey:['member-profile']});
             toast.success('New version uploaded');
         } catch (err) {
             toast.error('Failed to upload new version: ' + err.message);

@@ -17,13 +17,15 @@ export default function SignDocumentDialog({ isOpen, onClose, document, memberId
   const handleSave = async () => {
     try {
       setSaving(true);
-      const canvas = document.querySelector('#sig-pad canvas');
+      const canvas = window.document.querySelector('#sig-pad canvas');
       if (!canvas) throw new Error('Signature pad not ready');
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('No signature');
       const file = new File([blob], 'signature.png', { type: 'image/png' });
       const upload = await base44.integrations.Core.UploadPrivateFile({ file });
       if (!upload.file_uri) throw new Error('Upload failed');
+      const scan = await base44.functions.invoke('scanFileForVirus',{file_uri:upload.file_uri,context:'signature'});
+      if (scan.data?.clean !== true) throw new Error('Signature did not pass scanning');
 
       // Fetch current member docs, update the target doc
       const memberArr = await base44.entities.Member.filter({ id: memberId }, null, 1);

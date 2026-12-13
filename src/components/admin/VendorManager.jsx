@@ -440,6 +440,8 @@ const InvoiceDetailView = memo(function InvoiceDetailView({ invoice, onUpdate })
         setUploading(true);
         try {
             const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+            const scan = await base44.functions.invoke('scanFileForVirus',{file_uri,context:'invoice'});
+            if (scan.data?.clean !== true) return toast.error('Invoice attachment did not pass scanning.');
             onUpdate({ documents: [...(invoice.documents||[]), { name: file.name, file_uri, uploaded_at: new Date().toISOString() }] });
             toast.success("Attached");
         } catch (err) { toast.error("Failed"); }
@@ -447,8 +449,8 @@ const InvoiceDetailView = memo(function InvoiceDetailView({ invoice, onUpdate })
     }, [invoice.documents, onUpdate]);
 
     const handleViewDoc = useCallback(async (doc) => {
-        try { const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.file_uri }); window.open(signed_url, '_blank'); }
-        catch { toast.error("Failed"); }
+        const { default: openDocument } = await import('@/components/documents/openPrivateDocument');
+        toast.promise(openDocument(doc.file_uri), {loading:'Checking attachment…',success:'Attachment opened',error:'Unable to open attachment.'});
     }, []);
 
     return (

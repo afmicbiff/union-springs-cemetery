@@ -274,6 +274,7 @@ export default function Layout({ children }) {
       if (isAdminUser) return item;
       return { ...item, label: 'Portals', items: [
         item.items.find(s => s.path === '/MemberPortal'),
+        { label: 'Employee Documents', path: '/Employees', icon: Users },
         { label: 'Staff Sign In', path: '/admin', icon: Lock }
       ] };
     }

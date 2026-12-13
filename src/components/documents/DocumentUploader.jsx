@@ -84,7 +84,7 @@ function DocumentUploader({ onUploadComplete, versionContext = null }) {
 
             // Scan the uploaded file; block persistence if threats detected
             const scanRes = await base44.functions.invoke('scanFileForVirus', { file_uri, context: 'upload' });
-            if (scanRes.data && scanRes.data.clean === false) {
+            if (scanRes.data?.clean !== true) {
                 toast.error('Upload blocked: file failed security scan');
                 return;
             }

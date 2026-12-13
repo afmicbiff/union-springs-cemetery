@@ -10,6 +10,7 @@ import { FileText, Trash2, Loader2, AlertCircle, RefreshCw, CheckCircle2 } from 
 import { toast } from "sonner";
 import { format, isValid } from 'date-fns';
 import SecureFileLink from "@/components/documents/SecureFileLink";
+import savePortalDocument from '@/components/documents/savePortalDocument';
 
 // Safe date formatter
 const safeFormat = (dateStr, formatStr) => {
@@ -52,7 +53,7 @@ const DocumentItem = memo(function DocumentItem({ doc, idx, onDelete, isDeleting
       </div>
       <div className="flex items-center gap-1 shrink-0 self-end sm:self-center">
         <SecureFileLink doc={doc} />
-        <Button 
+        {onDelete && <Button 
           size="icon" 
           variant="ghost" 
           className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50 touch-manipulation" 
@@ -61,13 +62,13 @@ const DocumentItem = memo(function DocumentItem({ doc, idx, onDelete, isDeleting
           title="Delete"
         >
           {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-        </Button>
+        </Button>}
       </div>
     </div>
   );
 });
 
-const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employeeName }) {
+const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employeeName, selfService = false }) {
     const queryClient = useQueryClient();
     const [uploading, setUploading] = useState(false);
     const [docType, setDocType] = useState('Certification');
@@ -81,6 +82,7 @@ const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employee
         queryKey: ['employee-profile-docs', employeeId],
         queryFn: async () => {
             if (!employeeId) return null;
+            if (selfService) return (await base44.functions.invoke('portalDocuments', {action:'list',kind:'Employee'})).data;
             const res = await base44.entities.Employee.filter({ id: employeeId }, null, 1);
             return (res && res[0]) || null;
         },
@@ -110,18 +112,7 @@ const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employee
             
             if (!uploadRes.file_uri) throw new Error("Upload failed");
 
-            // Security scan
-            try {
-                const scanRes = await base44.functions.invoke('scanFileForVirus', { file_uri: uploadRes.file_uri, context: 'employee_upload' });
-                if (scanRes.data && scanRes.data.clean === false) {
-                    throw new Error('Upload blocked: file failed security scan');
-                }
-            } catch (scanErr) {
-                // Continue if scan service unavailable
-                if (scanErr.message.includes('blocked')) throw scanErr;
-            }
-
-            // Create new document entry
+            // Scan and attach together on the server.
             const newDoc = {
                 id: crypto.randomUUID(),
                 group_id: crypto.randomUUID(),
@@ -135,35 +126,7 @@ const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employee
                 uploaded_at: new Date().toISOString()
             };
 
-            const updatedDocs = [...documents, newDoc];
-            await base44.entities.Employee.update(employeeRecord.id, { documents: updatedDocs });
-
-            // Create Notification for Admin
-            await base44.entities.Notification.create({
-                message: `New document uploaded by employee ${employeeName || 'Unknown'}: ${file.name} (${docType})`,
-                type: "document",
-                is_read: false,
-                user_email: null,
-                related_entity_id: employeeRecord.id,
-                related_entity_type: "document",
-                link: `/Admin?tab=documents`,
-                created_at: new Date().toISOString()
-            });
-
-            // Audit log
-            try {
-                await base44.entities.DocumentAuditLog.create({
-                    action: 'upload',
-                    document_id: newDoc.id,
-                    member_id: employeeRecord.id,
-                    member_name: employeeName || 'Employee',
-                    performed_by: employeeName || 'Employee',
-                    details: `Employee uploaded ${file.name} (${docType}, ${category})`,
-                    timestamp: new Date().toISOString()
-                });
-            } catch {}
-
-            // Invalidate queries to sync admin dashboard
+            await savePortalDocument('Employee', employeeRecord.id, newDoc);
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['employee-profile-docs'] }),
                 queryClient.invalidateQueries({ queryKey: ['all-employee-documents'] }),
@@ -349,7 +312,7 @@ const EmployeeDocuments = memo(function EmployeeDocuments({ employeeId, employee
                                     key={doc.id || idx}
                                     doc={doc}
                                     idx={idx}
-                                    onDelete={handleDelete}
+                                    onDelete={selfService ? null : handleDelete}
                                     isDeleting={deletingDocId === doc.id}
                                 />
                             ))}
