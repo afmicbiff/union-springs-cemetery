@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import SampleDonationReceiptButton from '@/components/admin/SampleDonationReceiptButton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -27,6 +28,7 @@ export default function AdminDonations() {
   const rows = query.data?.pages.flatMap(page => page.items) ?? [];
   return <div className="space-y-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-6">
     <div><h2 className="font-semibold">Donation history</h2><p className="text-sm text-muted-foreground">Review confirmed online gifts or switch to pending checkouts. Pending checkouts are not confirmed donations.</p></div>
+    <SampleDonationReceiptButton />
     <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); setSearch(name.trim()); }}>
       <div><label htmlFor="donation-status" className="text-sm font-medium">Payment status</label><select id="donation-status" className="block h-9 rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={event => setStatus(event.target.value)}><option value="paid">Confirmed gifts</option><option value="pending">Pending checkouts</option><option value="all">All activity</option></select></div>
       <div><label htmlFor="find-donor" className="text-sm font-medium">Find by donor or honoree name</label><Input id="find-donor" maxLength={120} value={name} onChange={event => setName(event.target.value)} /></div>
