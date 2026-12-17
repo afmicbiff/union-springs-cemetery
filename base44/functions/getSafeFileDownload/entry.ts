@@ -10,6 +10,8 @@ export default async function(req) {
     if (typeof file_uri !== 'string' || !file_uri) return Response.json({error:'File required'}, {status:400});
     const service = base44.asServiceRole;
     if (user.role !== 'admin') {
+      const portraits = await service.entities.Deceased.filter({portrait_uri:file_uri}, '-created_date', 1);
+      if (portraits.length) return Response.json({error:'Forbidden'}, {status:403});
       let allowed = false;
       if (typeof reservationId === 'string' && reservationId) {
         const [reservation] = await base44.entities.NewPlotReservation.filter({id:reservationId, requester_email:user.email}, '-created_date', 1);

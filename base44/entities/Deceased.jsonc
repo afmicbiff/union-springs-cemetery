@@ -41,7 +41,14 @@
     },
     "image_url": {
       "type": "string",
-      "description": "Photo of the person or headstone"
+      "description": "Photo of the person or headstone",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "portrait_uri": {
       "type": "string",

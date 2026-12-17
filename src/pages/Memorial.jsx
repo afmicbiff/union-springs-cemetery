@@ -139,7 +139,7 @@ export default function MemorialPage() {
       "name": fullName,
       ...(deceased.date_of_birth && { "birthDate": deceased.date_of_birth }),
       ...(deceased.date_of_death && { "deathDate": deceased.date_of_death }),
-      ...(deceased.image_url && { "image": deceased.image_url }),
+
       "description": deceased.obituary || `Memorial page for ${fullName} at Union Springs Cemetery, Shongaloo, Louisiana.`
     };
 

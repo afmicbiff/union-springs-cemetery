@@ -87,7 +87,7 @@ export default async function(req) {
         };
 
         // Map Deceased to Unified Record Schema
-        const mapDeceasedToRecord = ({ documents, portrait_uri, ...d }) => {
+        const mapDeceasedToRecord = ({ documents, portrait_uri, image_url, ...d }) => {
             const record = {
                 ...d,
                 entity_type: 'deceased',
