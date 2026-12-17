@@ -1,10 +1,6 @@
 import { secrets } from 'base44:runtime';
 
-// Keep the existing provider until Brevo has accepted the credentials and verified sender.
-const BREVO_ENABLED = false;
-
 export function getBrevoConfig() {
-  if (!BREVO_ENABLED) return null;
   const key = secrets.get('BREVO_API_KEY')?.trim();
   const from = secrets.get('BREVO_FROM_EMAIL')?.trim();
   return key && from ? { key, from } : null;
