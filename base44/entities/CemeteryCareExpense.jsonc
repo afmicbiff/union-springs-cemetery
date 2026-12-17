@@ -1,0 +1,48 @@
+{
+  "name": "CemeteryCareExpense",
+  "type": "object",
+  "properties": {
+    "paid_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the expense was paid, in cemetery local time"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "amount_cents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999999999
+    }
+  },
+  "required": [
+    "paid_date",
+    "description",
+    "amount_cents"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
