@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { Menu, X, Search, Map, Info, Home, Lock, UserCircle, ChevronDown, LayoutDashboard, Users, Calendar, Facebook, Activity, BarChart2, Trash2, Image } from 'lucide-react';
+import { Menu, X, Search, Map, Info, Home, Lock, UserCircle, ChevronDown, LayoutDashboard, Users, Calendar, Facebook, Activity, BarChart2, Trash2, Image, HeartHandshake } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Toaster } from "sonner";
@@ -250,6 +250,7 @@ export default function Layout({ children }) {
     },
     { label: 'Services', path: '/Services', icon: Info },
     { label: 'Contact', path: '/Contact', icon: Users },
+    { label: 'Donate', path: '/Donate', icon: HeartHandshake },
     { 
     label: 'Admin Dashboard', 
     path: '/admin', 

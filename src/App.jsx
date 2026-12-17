@@ -13,6 +13,7 @@ import { isAdminRole } from '@/Layout';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import Donate from '@/pages/Donate';
 import lazyWithRetry from '@/lib/lazyWithRetry';
 import { clearModuleReloadFlags } from '@/lib/lazyWithRetry';
 
@@ -99,6 +100,7 @@ const AuthenticatedApp = () => {
           </LayoutWrapper>
         }
       />
+      <Route path="/Donate" element={<LayoutWrapper currentPageName="Donate"><Donate /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

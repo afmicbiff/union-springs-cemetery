@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { HeartHandshake } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+const amounts = [50, 100, 200, 400, 600, 800, 1000];
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+export default function Donate() {
+  const [amount, setAmount] = useState(null);
+  const [plot, setPlot] = useState('');
+  const designation = plot.trim();
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8 sm:py-14">
+      <header className="mb-8 max-w-2xl">
+        <HeartHandshake aria-hidden="true" className="mb-3 h-8 w-8 text-teal-800" />
+        <h1 className="font-semibold">Support Union Springs Cemetery</h1>
+        <p className="mt-3 text-stone-700">Your one-time gift supports general cemetery care and grave preservation. You can reference a specific grave by adding its plot number.</p>
+      </header>
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="space-y-6 rounded-lg border border-stone-300 bg-card p-5 text-card-foreground sm:p-7">
+          <fieldset>
+            <legend className="mb-1 text-lg font-semibold">Choose your donation amount</legend>
+            <p className="mb-3 text-sm text-muted-foreground">One-time donation in US dollars</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {amounts.map(value => <label key={value} className="cursor-pointer">
+                <input type="radio" name="donation-amount" checked={amount === value} onChange={() => setAmount(value)} className="peer sr-only" />
+                <span className="block rounded-md border border-stone-300 px-2 py-3 text-center font-semibold hover:border-teal-700 peer-checked:border-teal-800 peer-checked:bg-teal-50 peer-checked:text-teal-900 peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700">{money.format(value)}</span>
+              </label>)}
+            </div>
+          </fieldset>
+          <div>
+            <label htmlFor="donation-plots" className="font-semibold">Plot number(s) <span className="text-sm font-normal text-muted-foreground">(optional)</span></label>
+            <Input id="donation-plots" className="mt-2" maxLength={160} value={plot} onChange={event => setPlot(event.target.value)} aria-describedby="donation-plots-help" />
+            <p id="donation-plots-help" className="mt-2 text-sm text-muted-foreground">For grave preservation, enter the plot number(s) you’d like to reference.</p>
+          </div>
+        </div>
+        <aside className="rounded-lg border border-stone-300 bg-card p-5 text-card-foreground sm:p-7" aria-labelledby="donation-summary">
+          <h2 id="donation-summary" className="font-semibold">Review your donation</h2>
+          <dl className="my-4 space-y-3" aria-live="polite"><div><dt className="text-sm text-muted-foreground">Donation amount</dt><dd className="text-2xl font-semibold">{amount === null ? 'Select an amount' : money.format(amount)}</dd></div><div><dt className="text-sm text-muted-foreground">Purpose</dt><dd>{designation ? 'Grave preservation' : 'General cemetery care and grave preservation'}</dd></div>{designation && <div><dt className="text-sm text-muted-foreground">Plot number(s)</dt><dd className="break-words">{designation}</dd></div>}</dl>
+          <Button className="w-full" disabled>Continue to payment</Button>
+          <p className="mt-2 text-sm text-muted-foreground">Online donations aren’t available yet. No payment will be collected here.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
