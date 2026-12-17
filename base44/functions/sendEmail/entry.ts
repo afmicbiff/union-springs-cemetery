@@ -38,7 +38,7 @@ export default async function(req: Request): Promise<Response> {
               const arr = await base44.asServiceRole.entities.EmailTemplate.filter({ id: template_id });
               tpl = arr?.[0] || null;
             } else if (template_key) {
-              const arr = await base44.asServiceRole.entities.EmailTemplate.filter({ key: template_key }, '-updated_date', 1);
+              const arr = await base44.asServiceRole.entities.EmailTemplate.filter({ key: template_key, is_active: { $ne: false } }, '-updated_date', 1);
               tpl = arr?.[0] || null;
             }
             if (!tpl) {

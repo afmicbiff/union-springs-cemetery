@@ -47,7 +47,7 @@ export default async function(req: Request): Promise<Response> {
       },
     });
     if (data?.success !== true) return Response.json({ success: false, error: 'The acknowledgment could not be confirmed.' });
-    return Response.json({ success: true, provider: 'sendgrid' });
+    return Response.json({ success: true });
   } catch (error) {
     console.error('Reservation acknowledgment could not be confirmed:', error.status ?? error.name);
     return Response.json({ success: false, error: error.response?.data?.error || 'The acknowledgment could not be confirmed.' });
