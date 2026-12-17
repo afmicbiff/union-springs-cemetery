@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HeartHandshake } from 'lucide-react';
+import DonationIntroduction from '@/components/donations/DonationIntroduction';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import useDonationCheckout from '@/components/donations/useDonationCheckout';
@@ -23,12 +23,8 @@ export default function Donate() {
   const checkout = useDonationCheckout(productId, designation, donor.trim(), honoree.trim());
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8 sm:py-14">
-      <header className="mb-8 max-w-2xl">
-        <HeartHandshake aria-hidden="true" className="mb-3 h-8 w-8 text-teal-800" />
-        <h1 className="font-semibold">Support Union Springs Cemetery</h1>
-        <p className="mt-3 text-stone-700">Your one-time gift supports general cemetery care and grave preservation. You can reference a specific grave by adding its plot number.</p>
-      </header>
-      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <DonationIntroduction />
+      <div id="donation-form" tabIndex={-1} className="grid scroll-mt-24 items-start gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <div className="space-y-6 rounded-lg border border-stone-300 bg-card p-5 text-card-foreground sm:p-7">
           <fieldset>
             <legend className="mb-1 text-lg font-semibold">Choose your donation amount</legend>
