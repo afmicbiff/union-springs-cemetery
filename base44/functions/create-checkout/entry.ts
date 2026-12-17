@@ -15,21 +15,29 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
 
   // ===== APP-SPECIFIC =====
-  // Amounts are in minor units (2500 = $25.00). Validate the RAW quantity is a positive integer;
-  // for a fixed-entitlement product hard-code 1. Add `recurring` to an item to sell a subscription.
-  // `success_path` must be a real, publicly reachable route: `/ThankYou`, not `/thank-you`.
-  const productId = String(body.productId ?? "");
-  const items = [{ name: "Purchase", amount: 0, quantity: 1 }]; // TODO: from your trusted product source
-  const success_path = "/ThankYou";
+  const { donationsEnabled } = await import('../../shared/donationSettings.ts');
+  if (!donationsEnabled) return Response.json({ error: 'Online donations are not available yet' }, { status: 403 });
+  const prices = new Map([['gift-50', 5000], ['gift-100', 10000], ['gift-200', 20000], ['gift-400', 40000], ['gift-600', 60000], ['gift-800', 80000], ['gift-1000', 100000]]);
+  const productId = body?.productId;
+  const amount = prices.get(productId);
+  const plot = body?.plotNumbers ?? '';
+  if (!amount || typeof plot !== 'string' || plot.length > 160 || /[\x00-\x1F\x7F]/.test(plot)) {
+    return Response.json({ error: 'Select a preset amount and enter valid plot numbers' }, { status: 400 });
+  }
+  const plotNumbers = plot.trim();
+  const receiptCode = crypto.randomUUID();
+  const items = [{ name: plotNumbers ? `Grave preservation donation (plot ${plotNumbers})` : 'Cemetery care and grave preservation donation', amount, quantity: 1 }];
+  const success_path = `/DonationConfirmation?receipt=${receiptCode}`;
   // ===== END APP-SPECIFIC =====
 
   try {
     const checkout = await base44.asServiceRole.payments.createCheckout({ items, success_path });
 
     // ===== APP-SPECIFIC =====
-    // Save a purchase record for `checkout.checkout_id` BEFORE returning: what it unlocks, for whom,
-    // `status: "pending"` (RLS: only admins write it). The Thank You page and the payment workflow
-    // find the purchase by this id, so a checkout with no record can never be granted.
+    await base44.asServiceRole.entities.Donation.create({
+      checkout_id: checkout.checkout_id, receipt_code: receiptCode, amount_cents: amount,
+      plot_numbers: plotNumbers, status: 'pending',
+    });
     // ===== END APP-SPECIFIC =====
 
     return Response.json({ redirectUrl: checkout.redirect_url });

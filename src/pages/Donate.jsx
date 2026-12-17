@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HeartHandshake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import useDonationCheckout from '@/components/donations/useDonationCheckout';
 
 const amounts = [50, 100, 200, 400, 600, 800, 1000];
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -10,6 +11,7 @@ export default function Donate() {
   const [amount, setAmount] = useState(null);
   const [plot, setPlot] = useState('');
   const designation = plot.trim();
+  const checkout = useDonationCheckout(amount, designation);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-8 sm:py-14">
       <header className="mb-8 max-w-2xl">
@@ -38,8 +40,9 @@ export default function Donate() {
         <aside className="rounded-lg border border-stone-300 bg-card p-5 text-card-foreground sm:p-7" aria-labelledby="donation-summary">
           <h2 id="donation-summary" className="font-semibold">Review your donation</h2>
           <dl className="my-4 space-y-3" aria-live="polite"><div><dt className="text-sm text-muted-foreground">Donation amount</dt><dd className="text-2xl font-semibold">{amount === null ? 'Select an amount' : money.format(amount)}</dd></div><div><dt className="text-sm text-muted-foreground">Purpose</dt><dd>{designation ? 'Grave preservation' : 'General cemetery care and grave preservation'}</dd></div>{designation && <div><dt className="text-sm text-muted-foreground">Plot number(s)</dt><dd className="break-words">{designation}</dd></div>}</dl>
-          <Button className="w-full" disabled>Continue to payment</Button>
-          <p className="mt-2 text-sm text-muted-foreground">Online donations aren’t available yet. No payment will be collected here.</p>
+          <Button className="w-full" disabled={!checkout.enabled || !amount || checkout.isOpening} onClick={checkout.start}>{checkout.isOpening ? 'Opening checkout…' : 'Continue to payment'}</Button>
+          {!checkout.enabled && <p className="mt-2 text-sm text-muted-foreground" role="status">{checkout.isChecking ? 'Checking checkout availability…' : 'Online donations aren’t available yet. No payment will be collected here.'}</p>}
+          {checkout.error && <p className="mt-2 text-sm text-destructive" role="alert">{checkout.error}</p>}
         </aside>
       </div>
     </div>

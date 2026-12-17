@@ -14,6 +14,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Donate from '@/pages/Donate';
+import DonationConfirmation from '@/pages/DonationConfirmation';
 import lazyWithRetry from '@/lib/lazyWithRetry';
 import { clearModuleReloadFlags } from '@/lib/lazyWithRetry';
 
@@ -101,6 +102,7 @@ const AuthenticatedApp = () => {
         }
       />
       <Route path="/Donate" element={<LayoutWrapper currentPageName="Donate"><Donate /></LayoutWrapper>} />
+      <Route path="/DonationConfirmation" element={<LayoutWrapper currentPageName="DonationConfirmation"><DonationConfirmation /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
