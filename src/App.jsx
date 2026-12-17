@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Donate from '@/pages/Donate';
 import DonationConfirmation from '@/pages/DonationConfirmation';
+import Unsubscribe from '@/pages/Unsubscribe';
 import lazyWithRetry from '@/lib/lazyWithRetry';
 import { clearModuleReloadFlags } from '@/lib/lazyWithRetry';
 
@@ -116,9 +117,14 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
-            <NavigationTracker />
-            <AppIssueReporter />
-            <AuthenticatedApp />
+            <Routes>
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="*" element={<>
+                <NavigationTracker />
+                <AppIssueReporter />
+                <AuthenticatedApp />
+              </>} />
+            </Routes>
           </Router>
           <Toaster />
           <VisualEditAgent />

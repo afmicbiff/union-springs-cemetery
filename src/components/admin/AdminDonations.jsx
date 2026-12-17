@@ -12,25 +12,29 @@ const columns = ['Donor', 'In honor or memory of', 'Date', 'Purpose', 'Amount', 
 export default function AdminDonations() {
   const [name, setName] = useState('');
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('paid');
   const query = useInfiniteQuery({
-    queryKey: ['admin-donations', search], initialPageParam: undefined,
+    queryKey: ['admin-donations', search, status], initialPageParam: undefined,
     queryFn: ({ pageParam }) => {
       const regex = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const options = { limit: 30, sort: '-created_date', cursor: pageParam };
-      return search ? base44.entities.Donation.filter({ $or: [{ donor_name: { $regex: regex, $options: 'i' } }, { honoree_name: { $regex: regex, $options: 'i' } }] }, options) : base44.entities.Donation.list(options);
+      const options = { limit: 30, sort: status === 'paid' ? '-confirmed_at' : '-created_date', cursor: pageParam };
+      const filters = status === 'all' ? {} : { status };
+      if (search) filters.$or = [{ donor_name: { $regex: regex, $options: 'i' } }, { honoree_name: { $regex: regex, $options: 'i' } }];
+      return base44.entities.Donation.filter(filters, options);
     },
     getNextPageParam: page => page.has_more ? page.next_cursor : undefined,
   });
   const rows = query.data?.pages.flatMap(page => page.items) ?? [];
   return <div className="space-y-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-6">
-    <div><h2 className="font-semibold">Online donations</h2><p className="text-sm text-muted-foreground">Track donors, dedications, and payment status. Pending checkouts are not confirmed donations.</p></div>
+    <div><h2 className="font-semibold">Donation history</h2><p className="text-sm text-muted-foreground">Review confirmed online gifts or switch to pending checkouts. Pending checkouts are not confirmed donations.</p></div>
     <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); setSearch(name.trim()); }}>
+      <div><label htmlFor="donation-status" className="text-sm font-medium">Payment status</label><select id="donation-status" className="block h-9 rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={event => setStatus(event.target.value)}><option value="paid">Confirmed gifts</option><option value="pending">Pending checkouts</option><option value="all">All activity</option></select></div>
       <div><label htmlFor="find-donor" className="text-sm font-medium">Find by donor or honoree name</label><Input id="find-donor" maxLength={120} value={name} onChange={event => setName(event.target.value)} /></div>
       <Button type="submit" variant="outline">Search</Button>{search && <Button type="button" variant="ghost" onClick={() => { setName(''); setSearch(''); }}>Clear</Button>}
     </form>
     {query.isPending && <p role="status">Loading donations…</p>}
     {query.isError && <p role="alert">Donations couldn’t be loaded. <Button variant="link" onClick={() => query.refetch()}>Try again</Button></p>}
-    {!query.isPending && !query.isError && !rows.length && <p>{search ? 'No donations match that name.' : 'No online donations yet.'}</p>}
+    {!query.isPending && !query.isError && !rows.length && <p>{search ? 'No donations match that name and status.' : status === 'paid' ? 'No confirmed online donations yet.' : status === 'pending' ? 'No pending checkouts.' : 'No online donation activity yet.'}</p>}
     {rows.length > 0 && <Table>
       <TableHeader><TableRow>{columns.map(column => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader>
       <TableBody>{rows.map(row => <TableRow key={row.id}>
