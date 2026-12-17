@@ -1,17 +1,16 @@
-import { timingSafeEqual } from 'node:crypto';
-import { secrets } from 'base44:runtime';
+import { createHash } from 'node:crypto';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const priority = new Map([['deferred', 1], ['softbounce', 2], ['hardbounce', 3], ['invalid', 4], ['blocked', 5], ['delivered', 6]]);
 
 export default async function(req: Request): Promise<Response> {
   if (req.method !== 'POST') return new Response(null, { status: 405 });
-  const expected = secrets.get('BREVO_RECEIPT_WEBHOOK_TOKEN')?.trim();
-  const provided = req.headers.get('X-Brevo-Receipt-Token') || '';
-  if (!expected || expected.length < 32) return new Response(null, { status: 503 });
-  const encoder = new TextEncoder();
-  const a = encoder.encode(expected), b = encoder.encode(provided);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return new Response(null, { status: 401 });
+  const token = req.headers.get('X-Brevo-Receipt-Token') || '';
+  if (!/^[a-f0-9]{64}$/.test(token)) return new Response(null, { status: 401 });
+  const service = createClientFromRequest(req).asServiceRole;
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const credential = await service.entities.BrevoReceiptWebhookCredential.filter({ token_hash: tokenHash }, '-created_date', 1);
+  if (credential.length !== 1) return new Response(null, { status: 401 });
 
   const data = await req.json().catch(() => null);
   if (!data || typeof data.event !== 'string') return new Response(null, { status: 400 });
@@ -23,7 +22,6 @@ export default async function(req: Request): Promise<Response> {
   const seconds = Number(data.ts_event || data.ts || Math.floor(Number(data.ts_epoch) / 1000));
   if (!Number.isSafeInteger(seconds) || seconds <= 0 || seconds > Math.floor(Date.now() / 1000) + 600) return new Response(null, { status: 400 });
   const order = seconds * 10 + rank;
-  const service = createClientFromRequest(req).asServiceRole;
   try {
     await service.entities.Donation.updateMany({
       id: matches[0][1], status: 'paid', live_confirmed: true,
