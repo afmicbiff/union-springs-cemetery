@@ -1,6 +1,5 @@
-export async function verifyDonation(service, donation) {
-  const { items } = await service.payments.listPurchases({ checkout_id: donation.checkout_id });
-  const purchase = items?.[0];
+export async function verifyDonation(service, donation, verifiedPurchase?) {
+  const purchase = verifiedPurchase ?? (await service.payments.listPurchases({ checkout_id: donation.checkout_id })).items?.[0];
   if (!purchase || purchase.status === 'pending') return { status: 'pending' };
   if (purchase.status !== 'paid' || purchase.checkout_id !== donation.checkout_id ||
       (purchase.currency && purchase.currency.toLowerCase() !== 'usd') ||

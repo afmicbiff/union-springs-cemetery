@@ -11,8 +11,8 @@ export default function DonationIntroduction() {
       <a href="#donation-form" className="mt-5 inline-flex min-h-10 items-center rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Make a donation</a>
       <div className="mt-6 rounded-lg border border-stone-300 bg-card p-4 text-card-foreground">
         <h2 className="font-semibold">Confirmation and tax records</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Review your exact gift amount before secure checkout. Once payment is verified, you’ll see the amount on your confirmation page. <Link to="/Contact" className="font-medium text-teal-800 underline underline-offset-2">Contact the cemetery</Link> to request an emailed acknowledgment.</p>
-        <p className="mt-2 text-sm text-muted-foreground">Keep your acknowledgment for your records and ask your tax adviser whether your gift qualifies for a deduction.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Review your exact gift amount before secure checkout. After payment is verified, you’ll see the amount on your confirmation page, and a receipt will be sent to the email address entered at checkout when available. If it doesn’t arrive, <Link to="/Contact" className="font-medium text-teal-800 underline underline-offset-2">contact the cemetery</Link> for a copy.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Gifts for the care of the cemetery as a whole may qualify for a federal charitable deduction if eligible. Gifts for perpetual care of a specific lot or crypt are not deductible under federal cemetery contribution rules. Keep your receipt and check with your tax adviser.</p>
       </div>
     </header>
   );

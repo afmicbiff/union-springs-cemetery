@@ -1,6 +1,6 @@
 {
   "name": "Confirm Online Donations",
-  "description": "Verify online gifts and update donation records even when the donor does not return to the website.",
+  "description": "Verify successful online donations and email receipts for live payments to the address supplied at checkout.",
   "trigger": {
     "config": {
       "trigger_type": "app_payment",
@@ -24,11 +24,12 @@
           "with": {
             "function_name": "reconcileDonations",
             "args": {
-              "amountCents": "${ .trigger.amount }"
+              "amountCents": "${ .trigger.amount }",
+              "sendReceipts": "${ .trigger.is_live == true }"
             }
           },
           "x-base44": {
-            "title": "Verify donation payments"
+            "title": "Verify gifts and deliver receipts"
           },
           "then": "end"
         }

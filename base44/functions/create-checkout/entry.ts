@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
     // ===== APP-SPECIFIC =====
     await base44.asServiceRole.entities.Donation.create({
       checkout_id: checkout.checkout_id, receipt_code: receiptCode, amount_cents: amount,
-      plot_numbers: plotNumbers, donor_name: donor.trim(), honoree_name: honoree.trim(), status: 'pending',
+      plot_numbers: plotNumbers, donor_name: donor.trim(), honoree_name: honoree.trim(), status: 'pending', receipt_status: 'pending',
     });
     // ===== END APP-SPECIFIC =====
 

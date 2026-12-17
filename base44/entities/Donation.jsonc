@@ -28,6 +28,16 @@
       "type": "string",
       "format": "date-time"
     },
+    "receipt_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sending",
+        "sent",
+        "failed",
+        "no_email"
+      ]
+    },
     "status": {
       "type": "string",
       "enum": [
