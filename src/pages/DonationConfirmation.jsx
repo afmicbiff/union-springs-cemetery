@@ -22,6 +22,7 @@ export default function DonationConfirmation() {
           <div><dt className="text-sm text-muted-foreground">Amount paid</dt><dd className="text-2xl font-semibold">{amount}</dd></div>
           <div><dt className="text-sm text-muted-foreground">Purpose</dt><dd>{data.plotNumbers ? 'Grave preservation' : 'General cemetery care and grave preservation'}</dd></div>
           {data.plotNumbers && <div><dt className="text-sm text-muted-foreground">Plot number(s)</dt><dd className="break-words">{data.plotNumbers}</dd></div>}
+          {data.honoreeName && <div><dt className="text-sm text-muted-foreground">In honor or memory of</dt><dd className="break-words">{data.honoreeName}</dd></div>}
           {data.paymentReference && <div><dt className="text-sm text-muted-foreground">Payment reference</dt><dd className="break-all">{data.paymentReference}</dd></div>}
         </dl> : <p role="status">{isFetching ? 'Checking your payment…' : isError ? 'We couldn’t verify the payment right now. If you paid, check again before making another donation.' : pending ? 'Your payment is not confirmed yet. If you completed checkout, check again shortly before making another donation.' : data?.status === 'not_paid' ? 'This payment was not completed.' : 'No donation receipt was found.'}</p>}
         <div className="flex flex-wrap gap-3">

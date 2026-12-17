@@ -19,10 +19,15 @@ Deno.serve(async (req: Request) => {
   if (!donationsEnabled) return Response.json({ error: 'Online donations are not available yet' }, { status: 403 });
   const prices = new Map([['gift-50', 5000], ['gift-100', 10000], ['gift-200', 20000], ['gift-400', 40000], ['gift-600', 60000], ['gift-800', 80000], ['gift-1000', 100000]]);
   const productId = body?.productId;
-  const amount = prices.get(productId);
+  // Each custom gift tier represents a fixed number of US cents. The server fixes the unit, currency, minimum and quantity.
+  const customTier = typeof productId === 'string' ? /^gift-custom-([1-9]\d{0,15})$/.exec(productId) : null;
+  const amount = customTier ? Number(customTier[1]) : prices.get(productId);
   const plot = body?.plotNumbers ?? '';
-  if (!amount || typeof plot !== 'string' || plot.length > 160 || /[\x00-\x1F\x7F]/.test(plot)) {
-    return Response.json({ error: 'Select a preset amount and enter valid plot numbers' }, { status: 400 });
+  const donor = body?.donorName;
+  const honoree = body?.honoreeName ?? '';
+  const validText = (value, max) => typeof value === 'string' && value.length <= max && !/[\x00-\x1F\x7F]/.test(value);
+  if (!Number.isSafeInteger(amount) || amount < 50 || !validText(plot, 160) || !validText(donor, 120) || !donor.trim() || !validText(honoree, 120)) {
+    return Response.json({ error: 'Enter a donor name, an amount of at least $0.50, and valid dedication details.' }, { status: 400 });
   }
   const plotNumbers = plot.trim();
   const receiptCode = crypto.randomUUID();
@@ -36,7 +41,7 @@ Deno.serve(async (req: Request) => {
     // ===== APP-SPECIFIC =====
     await base44.asServiceRole.entities.Donation.create({
       checkout_id: checkout.checkout_id, receipt_code: receiptCode, amount_cents: amount,
-      plot_numbers: plotNumbers, status: 'pending',
+      plot_numbers: plotNumbers, donor_name: donor.trim(), honoree_name: honoree.trim(), status: 'pending',
     });
     // ===== END APP-SPECIFIC =====
 

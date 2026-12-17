@@ -1,0 +1,38 @@
+{
+  "name": "Confirm Online Donations",
+  "description": "Verify online gifts and update donation records even when the donor does not return to the website.",
+  "trigger": {
+    "config": {
+      "trigger_type": "app_payment",
+      "events": [
+        "payment_succeeded"
+      ]
+    },
+    "condition": "${ .trigger.mode == \"payment\" and .trigger.currency == \"usd\" and .trigger.amount >= 50 }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "confirm_online_donations",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "verify_donations": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "reconcileDonations",
+            "args": {
+              "amountCents": "${ .trigger.amount }"
+            }
+          },
+          "x-base44": {
+            "title": "Verify donation payments"
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

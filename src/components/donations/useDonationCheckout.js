@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
-export default function useDonationCheckout(amount, plotNumbers) {
+export default function useDonationCheckout(productId, plotNumbers, donorName, honoreeName) {
   const [isOpening, setIsOpening] = useState(false);
   const [error, setError] = useState('');
   const opening = useRef(false);
@@ -14,7 +14,7 @@ export default function useDonationCheckout(amount, plotNumbers) {
   const enabled = availability.data?.enabled === true && !availability.isError;
 
   async function start() {
-    if (!enabled || !amount || opening.current) return;
+    if (!enabled || !productId || !donorName || opening.current) return;
     const framed = window.self !== window.top;
     const tab = framed ? window.open('', '_blank') : null;
     if (framed && !tab) {
@@ -26,7 +26,7 @@ export default function useDonationCheckout(amount, plotNumbers) {
     setError('');
     if (tab) tab.opener = null;
     try {
-      const { data } = await base44.functions.invoke('create-checkout', { productId: `gift-${amount}`, plotNumbers });
+      const { data } = await base44.functions.invoke('create-checkout', { productId, plotNumbers, donorName, honoreeName });
       const url = new URL(data.redirectUrl);
       if (url.protocol !== 'https:') throw new Error('Invalid checkout URL');
       if (tab) tab.location.replace(url.href);

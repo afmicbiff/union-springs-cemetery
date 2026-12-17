@@ -35,6 +35,7 @@ const MembersDirectory = React.lazy(() => import(/* webpackChunkName: "admin-mem
 
 // Secondary components - accessed less frequently
 const AdminReservations = React.lazy(() => import(/* webpackChunkName: "admin-reservations" */ "@/components/admin/AdminReservations.jsx"));
+const AdminDonations = React.lazy(() => import('@/components/admin/AdminDonations'));
 const AdminPlots = React.lazy(() => import(/* webpackChunkName: "admin-plots" */ "@/components/admin/AdminPlots.jsx"));
 const DeceasedManager = React.lazy(() => import(/* webpackChunkName: "admin-deceased" */ "@/components/admin/DeceasedManager.jsx"));
 const EmployeeList = React.lazy(() => import(/* webpackChunkName: "admin-employees" */ "@/components/admin/EmployeeList.jsx"));
@@ -355,6 +356,7 @@ function AdminDashboard() {
       { id: "overview", label: "Overview", component: <AdminOverview onNavigate={setActiveTab} /> },
       { id: "deceased", label: "Deceased", component: <DeceasedManager /> },
       { id: "reservations", label: "Sales", component: <AdminReservations /> },
+      { id: "donations", label: "Donations", component: <AdminDonations /> },
       { id: "plots", label: "Plots", component: <AdminPlots /> },
       { id: "lawncare", label: "Lawn Care", component: <LawnCare /> },
       { id: "crm", label: "CRM", component: <CRM /> },

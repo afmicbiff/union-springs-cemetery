@@ -1,2 +1,2 @@
-// Enable only after the owner confirms eligibility for these donations.
-export const donationsEnabled = false;
+// The cemetery association confirmed eligibility for these donations.
+export const donationsEnabled = true;
