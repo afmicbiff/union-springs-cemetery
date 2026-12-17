@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Donate from '@/pages/Donate';
 import DonationConfirmation from '@/pages/DonationConfirmation';
+import DonationHistory from '@/pages/DonationHistory';
 import Unsubscribe from '@/pages/Unsubscribe';
 import lazyWithRetry from '@/lib/lazyWithRetry';
 import { clearModuleReloadFlags } from '@/lib/lazyWithRetry';
@@ -119,6 +120,7 @@ function App() {
           <Router>
             <Routes>
               <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="/DonationHistory" element={<LayoutWrapper currentPageName="DonationHistory"><DonationHistory /></LayoutWrapper>} />
               <Route path="*" element={<>
                 <NavigationTracker />
                 <AppIssueReporter />

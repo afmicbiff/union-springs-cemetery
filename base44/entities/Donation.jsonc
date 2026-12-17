@@ -28,6 +28,16 @@
       "type": "string",
       "format": "date-time"
     },
+    "live_confirmed": {
+      "type": "boolean"
+    },
+    "history_token_hash": {
+      "type": "string"
+    },
+    "history_expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "receipt_status": {
       "type": "string",
       "enum": [

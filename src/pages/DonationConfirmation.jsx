@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import DonationReceiptButton from '@/components/donations/DonationReceiptButton';
 
 export default function DonationConfirmation() {
   const [params] = useSearchParams();
@@ -26,8 +27,10 @@ export default function DonationConfirmation() {
           {data.paymentReference && <div><dt className="text-sm text-muted-foreground">Payment reference</dt><dd className="break-all">{data.paymentReference}</dd></div>}
         </dl> : <p role="status">{isFetching ? 'Checking your payment…' : isError ? 'We couldn’t verify the payment right now. If you paid, check again before making another donation.' : pending ? 'Your payment is not confirmed yet. If you completed checkout, check again shortly before making another donation.' : data?.status === 'not_paid' ? 'This payment was not completed.' : 'No donation receipt was found.'}</p>}
         {paid && <p className="text-sm text-muted-foreground">Keep this confirmation for your records. {data.plotNumbers ? 'Gifts for perpetual care of a specific lot or crypt are not deductible under federal cemetery contribution rules.' : 'Gifts for care of the cemetery as a whole may qualify for a federal charitable deduction if eligible. Ask your tax adviser.'}</p>}
+        {paid && !data.document && <p className="text-sm text-muted-foreground">If this was a live payment, your official receipt and donation history will be available once processing finishes.</p>}
         <div className="flex flex-wrap gap-3">
-          {receipt && (pending || isError) && <Button disabled={isFetching} onClick={() => refetch()}>Check payment again</Button>}
+          {paid && data.document && <DonationReceiptButton receipt={data.document} />}
+          {receipt && (pending || isError || (paid && !data.document)) && <Button disabled={isFetching} onClick={() => refetch()}>Check payment again</Button>}
           <Button asChild variant="outline"><Link to="/Donate">Back to Donate</Link></Button>
         </div>
       </div>
