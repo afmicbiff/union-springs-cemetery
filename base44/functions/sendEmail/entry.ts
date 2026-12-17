@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.21';
+import { getBrevoConfig, sendBrevoEmail } from '../../shared/brevoEmail.ts';
 
 const ADMIN_ROLES = ['admin', 'President', 'Vice President', 'Legal', 'Treasurer', 'Secretary', 'Caretaker', 'Administrator'];
 
@@ -54,6 +55,16 @@ export default async function(req: Request): Promise<Response> {
           const incomplete = value => typeof value !== 'string' || !value.trim() || /\{\{[^{}]*\}\}/.test(value);
           if (incomplete(finalSubject) || incomplete(finalBody) || /[\r\n]/.test(finalSubject)) {
           return Response.json({ error: 'Complete the subject, message and all required template fields before sending.' }, { status: 400 });
+          }
+          const brevo = getBrevoConfig();
+          if (brevo) {
+            const status = await sendBrevoEmail(brevo, { to: to.trim(), subject: finalSubject, text: finalBody, fromName: effectiveFromName });
+            if (status === 201) return Response.json({ success: true });
+            console.error('Brevo rejected the send:', status);
+            const error = status === 401 || status === 403
+              ? 'Brevo rejected the sending credentials or sender. Check the configuration before retrying.'
+              : 'Brevo did not accept this message. Check the sender configuration and try again.';
+            return Response.json({ success: false, error }, { status: 502 });
           }
           if (!apiKey || !fromEmail) {
       return Response.json({ error: 'SendGrid not configured' }, { status: 500 });

@@ -1,5 +1,5 @@
 import { hashHistoryToken } from './donationHistoryAccess.ts';
-import { sendGridDonationReceipt } from './sendGridDonationReceipt.ts';
+import { sendDonationReceiptEmail } from './sendGridDonationReceipt.ts';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'America/Chicago' });
@@ -20,7 +20,7 @@ export async function deliverDonationReceipt(service, row, purchase, confirmatio
   if (!validEmail) return 'no_email';
   let status = 'failed';
   try {
-    await sendGridDonationReceipt(email, {
+    await sendDonationReceiptEmail(email, {
       reference: row.id,
       designation: row.plot_numbers ? 'Grave preservation donation' : 'General cemetery care and grave preservation',
       receivedOn: date.format(new Date(confirmationDate)),
