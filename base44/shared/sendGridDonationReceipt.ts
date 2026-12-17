@@ -21,7 +21,10 @@ export async function sendDonationReceiptEmail(email, { reference, designation, 
     'No goods or services were provided in exchange for this donation. Gifts for the cemetery as a whole may be deductible if eligible. Contributions for the perpetual care of a specific lot or crypt are not deductible under federal cemetery contribution rules. This receipt does not establish deductibility.',
   ].join('\n\n');
   if (brevo) {
-    const status = await sendBrevoEmail(brevo, { to: email, subject: sample ? `[SAMPLE] ${SUBJECT}` : SUBJECT, text });
+    const status = await sendBrevoEmail(brevo, {
+      to: email, subject: sample ? `[SAMPLE] ${SUBJECT}` : SUBJECT, text,
+      tags: sample ? [] : [`donation-receipt-${reference}`],
+    });
     if (status !== 201) throw new Error(`Brevo rejected the donation receipt (HTTP ${status})`);
     return;
   }

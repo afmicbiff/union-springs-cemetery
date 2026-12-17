@@ -7,7 +7,7 @@ export function getBrevoConfig() {
 }
 
 // Return the provider status only. Never log credentials, recipients or message contents.
-export async function sendBrevoEmail(config, { to, subject, text, fromName = 'Union Springs Cemetery' }) {
+export async function sendBrevoEmail(config, { to, subject, text, fromName = 'Union Springs Cemetery', tags = [] }) {
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': config.key, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -18,6 +18,7 @@ export async function sendBrevoEmail(config, { to, subject, text, fromName = 'Un
       to: [{ email: to }],
       subject,
       textContent: text,
+      ...(tags.length ? { tags } : {}),
     }),
   });
   await response.body?.cancel();
