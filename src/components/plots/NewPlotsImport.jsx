@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Upload, FileSpreadsheet, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
+import ExcelJS from 'exceljs';
 import ImportMappingDialog from "./ImportMappingDialog";
 
 function mapRowToEntity(row, mapping) {
@@ -226,11 +226,19 @@ export default function NewPlotsImport() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (evt) => {
-      const data = new Uint8Array(evt.target.result);
-      const wb = XLSX.read(data, { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    reader.onload = async (evt) => {
+      const wb = new ExcelJS.Workbook();
+      try { await wb.xlsx.load(evt.target.result); } catch { toast.error('Choose a valid .xlsx workbook.'); return; }
+      const sheet = wb.worksheets[0];
+      const columns = [];
+      const rows = [];
+      sheet?.eachRow((row, index) => {
+        if (!columns.length) { row.eachCell((cell,i)=>columns.push([i,cell.text.trim() || `Column ${i}`])); return; }
+        rows.push(Object.fromEntries(columns.map(([i,key]) => {
+          const cell = row.getCell(i);
+          return [key,cell.value instanceof Date ? cell.value.toISOString().slice(0,10) : cell.text];
+        })));
+      });
       if (!rows || rows.length === 0) {
         toast.error("No data rows found in sheet.");
         return;
@@ -263,7 +271,7 @@ export default function NewPlotsImport() {
   return (
     <div className="flex items-center gap-2">
       <input ref={csvInputRef} type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={onCSVSelected} />
-      <input ref={xlsInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onExcelSelected} />
+      <input ref={xlsInputRef} type="file" accept=".xlsx" className="hidden" onChange={onExcelSelected} />
 
       <Button
         size="sm"

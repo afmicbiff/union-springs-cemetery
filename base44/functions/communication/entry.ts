@@ -1,6 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 
-export default Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const user = await base44.auth.me();
@@ -137,7 +137,7 @@ export default Deno.serve(async (req) => {
             }
 
             // Group by Thread
-            const threads = {};
+            const threads = Object.create(null);
             messages.forEach(msg => {
                 if (!threads[msg.thread_id]) {
                     threads[msg.thread_id] = {
@@ -180,37 +180,26 @@ export default Deno.serve(async (req) => {
         
         // --- ACTION: MARK READ ---
         if (action === 'markRead') {
-             const { message_ids } = payload;
-             // Simple loop update
-             for (const id of message_ids) {
-                 await base44.asServiceRole.entities.Message.update(id, { is_read: true });
-             }
-             return Response.json({ success: true });
+            const ids = payload.message_ids;
+            if (!Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some(id => typeof id !== 'string' || !id)) return Response.json({error:'Invalid messages'}, {status:400});
+            const query = {id:{$in:ids}, ...(user.role === 'admin' ? {} : {recipient_email:user.email})};
+            const messages = await base44.entities.Message.filter(query, '-created_date', ids.length);
+            if (messages.length !== new Set(ids).size) return Response.json({error:'Forbidden'}, {status:403});
+            await base44.entities.Message.updateMany(query, {$set:{is_read:true}});
+            return Response.json({success:true});
         }
-
-        // --- ACTION: MANAGE THREAD (Archive, Star, Read, Delete) ---
         if (action === 'manageThread') {
-            const { thread_id, operation, value } = payload; 
-            // operation: 'archive', 'star', 'read', 'delete'
-            
-            // 1. Find messages in thread
-            const messages = await base44.asServiceRole.entities.Message.filter({ thread_id }, null, 100);
-            
-            if (operation === 'delete') {
-                for (const msg of messages) {
-                    await base44.asServiceRole.entities.Message.delete(msg.id);
-                }
-            } else {
-                let updateData = {};
-                if (operation === 'archive') updateData = { is_archived: value };
-                if (operation === 'star') updateData = { is_starred: value };
-                if (operation === 'read') updateData = { is_read: value };
-
-                for (const msg of messages) {
-                    await base44.asServiceRole.entities.Message.update(msg.id, updateData);
-                }
+            const {thread_id,operation,value} = payload;
+            if (typeof thread_id !== 'string' || !thread_id.trim() || thread_id.length > 128) return Response.json({error:'Invalid thread'}, {status:400});
+            if (user.role !== 'admin') return Response.json({error:'Forbidden'}, {status:403});
+            if (operation === 'delete') await base44.entities.Message.deleteMany({thread_id});
+            else {
+                if (!['archive','star','read'].includes(operation) || typeof value !== 'boolean') return Response.json({error:'Invalid operation'}, {status:400});
+                const field = {archive:'is_archived',star:'is_starred',read:'is_read'}[operation];
+                let page;
+                do { page = await base44.entities.Message.updateMany({thread_id,[field]:{$ne:value}}, {$set:{[field]:value}}); } while (page.has_more);
             }
-            return Response.json({ success: true });
+            return Response.json({success:true});
         }
 
         // --- ACTION: DISMISS MESSAGE NOTIFICATION ---
@@ -269,4 +258,4 @@ export default Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

@@ -26,22 +26,8 @@ function AISecurityInsights({ events = [] }) {
         message: e.message?.slice(0, 100)
       }));
 
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `Analyze these security events and provide actionable insights. Focus on patterns, anomalies, and risks. Events: ${JSON.stringify(eventsForLLM)}`,
-        add_context_from_internet: false,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            top_risks: { type: 'array', items: { type: 'string' } },
-            suspicious_ips: { type: 'array', items: { type: 'string' } },
-            recommendations: { type: 'array', items: { type: 'string' } },
-            threat_level: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] }
-          },
-          required: ['summary', 'recommendations']
-        }
-      });
-      setInsights(res);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'security',context:eventsForLLM});
+      setInsights(data);
     } catch (e) {
       toast.error('Failed to generate insights');
     } finally {

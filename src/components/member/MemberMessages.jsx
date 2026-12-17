@@ -44,13 +44,13 @@ const ThreadItem = memo(function ThreadItem({ thread, isSelected, onSelect, onDe
         <span className="font-semibold text-xs sm:text-sm text-stone-900 truncate flex-1">{thread.subject}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           {thread.unread_count > 0 && <span className="bg-red-500 w-2 h-2 rounded-full" />}
-          <button
+          {onDelete && <button
             className="p-1 rounded hover:bg-red-50 text-stone-400 hover:text-red-600 touch-manipulation"
             onClick={(e) => { e.stopPropagation(); onDelete(thread.id); }}
             title="Delete thread"
           >
             <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
+          </button>}
         </div>
       </div>
       <div className="text-[10px] sm:text-xs text-stone-500 mb-1">{safeFormat(thread.last_message, 'MMM d, h:mm a')}</div>
@@ -67,7 +67,7 @@ const MemberMessages = memo(function MemberMessages({ user }) {
     const [mobileShowThread, setMobileShowThread] = useState(false);
 
     const { data: threadsData, isLoading: threadsLoading, isError, refetch } = useQuery({
-        queryKey: ['member-conversations'],
+        queryKey: ['member-conversations', user?.id],
         queryFn: async () => {
             const res = await base44.functions.invoke('communication', { action: 'getConversations' });
             return res.data;
@@ -225,7 +225,7 @@ const MemberMessages = memo(function MemberMessages({ user }) {
                                             thread={thread}
                                             isSelected={selectedThread?.id === thread.id}
                                             onSelect={() => handleSelectThread(thread)}
-                                            onDelete={handleDeleteThread}
+                                            onDelete={user?.role === 'admin' ? handleDeleteThread : undefined}
                                         />
                                     ))
                                 )}
@@ -282,7 +282,7 @@ const MemberMessages = memo(function MemberMessages({ user }) {
                                         thread={thread}
                                         isSelected={selectedThread?.id === thread.id}
                                         onSelect={() => setSelectedThread(thread)}
-                                        onDelete={handleDeleteThread}
+                                        onDelete={user?.role === 'admin' ? handleDeleteThread : undefined}
                                     />
                                 ))
                             )}

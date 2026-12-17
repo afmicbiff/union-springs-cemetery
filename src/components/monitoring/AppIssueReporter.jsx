@@ -22,7 +22,7 @@ export default function AppIssueReporter() {
   const sendIssue = useCallback((payload) => {
     const fingerprint = `${payload.category}|${payload.route}|${payload.summary}`;
     if (!shouldSend(fingerprint)) return;
-    void base44.functions.invoke('reportSystemIssue', payload).catch(() => null);
+    void base44.auth.isAuthenticated().then(ok => ok && base44.functions.invoke('reportSystemIssue', payload)).catch(() => null);
   }, [shouldSend]);
 
   useEffect(() => {

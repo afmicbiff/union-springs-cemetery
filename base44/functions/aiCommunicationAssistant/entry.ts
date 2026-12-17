@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
     }
 
     // Use schema-less call to avoid provider 'thinking' requirements; parse JSON manually
-    const raw = await base44.integrations.Core.InvokeLLM({
+    const raw = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt: systemPrompt + "\n\n" + prompt
     });
 
@@ -225,4 +225,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

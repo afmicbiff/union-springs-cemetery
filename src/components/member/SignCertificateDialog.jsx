@@ -62,13 +62,7 @@ export default function SignCertificateDialog({ open, onOpenChange, reservation 
     setSubmitting(true);
     try {
       const canvas = canvasRef.current;
-      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-      if (!blob) throw new Error('No signature');
-      const file = new File([blob], 'signature.png', { type: 'image/png' });
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      const scan = await base44.functions.invoke('scanFileForVirus',{file_uri,context:'certificate signature'});
-      if (scan.data?.clean !== true) throw new Error('Signature did not pass scanning');
-      await base44.functions.invoke('signIntermentCertificate', { reservationId: reservation.id, userSignatureFileUri: file_uri });
+      await base44.functions.invoke('signIntermentCertificate', {reservationId: reservation.id, signature: canvas.toDataURL('image/png')});
       toast.success('Certificate signed and saved.');
       onOpenChange(false);
     } catch (e) {

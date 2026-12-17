@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { z } from 'npm:zod@3.24.2';
+import { z } from 'npm:zod@4.6.7';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
 
@@ -21,7 +21,11 @@ Deno.serve(async (req) => {
       message: z.string().min(10).max(5000)
     });
 
-    const { name, email, subject, message } = Schema.parse(body);
+    const result = Schema.safeParse(body);
+    if (!result.success) return Response.json({error:'Validation failed'}, {status:400});
+    const { name, email, subject, message } = result.data;
+    const recent = await base44.asServiceRole.entities.Message.filter({type:'inquiry', created_date:{$gte:new Date(Date.now()-60000).toISOString()}}, '-created_date', 20);
+    if (recent.length >= 20 || recent.filter(m=>m.sender_email?.toLowerCase() === email.toLowerCase()).length >= 3) return Response.json({error:'Please wait before sending another inquiry.'},{status:429});
 
     // Create thread + message for Communication Center Inbox (recipient ADMIN)
     const threadId = crypto.randomUUID();
@@ -49,44 +53,10 @@ Deno.serve(async (req) => {
 
     // Email the admin
     const adminEmail = 'office@unionsprings.com';
-    await base44.integrations.Core.SendEmail({
-      to: adminEmail,
-      subject: `New Contact Inquiry: ${subject || 'General Inquiry'}`,
-      body: `
-New message received from the Contact Us form.
-
-Details:
---------------------------------
-Name: ${name}
-Email: ${email}
-Subject: ${subject || 'N/A'}
-
-Message:
-${message}
---------------------------------
-
-Please reply to the user at ${email}.
-      `
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: adminEmail, subject:'New cemetery contact inquiry',
+      text:'A visitor submitted an inquiry. Open the Communication Center inbox to review and reply.'
     }).catch(console.error);
-
-    // Acknowledge the user
-    await base44.integrations.Core.SendEmail({
-      to: email,
-      subject: 'We received your message - Union Springs Cemetery',
-      body: `
-Dear ${name},
-
-Thank you for reaching out to Union Springs Cemetery.
-
-We have received your message regarding "${subject || 'your inquiry'}" and one of our advisors will review it shortly. We typically respond within 24-48 business hours.
-
-For current contact details, visit https://unionspringscemetery.com/Contact.
-
-Sincerely,
-The Union Springs Cemetery Team
-      `
-    }).catch(console.error);
-
     return Response.json({ success: true });
   } catch (error) {
     const isValidation = error && (error.name === 'ZodError' || (typeof error.format === 'function' && Array.isArray(error.issues)));
@@ -111,4 +81,4 @@ The Union Springs Cemetery Team
     }
     return Response.json({ error: error.message || 'Failed to send message' }, { status: 500 });
   }
-});
+}

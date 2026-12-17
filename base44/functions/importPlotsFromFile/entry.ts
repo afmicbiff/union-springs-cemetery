@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import * as XLSX from 'npm:xlsx@^0.18.5';
+import {workbookRows} from '../../shared/workbook.ts';
 
-export default Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         
@@ -12,26 +12,12 @@ export default Deno.serve(async (req) => {
         }
 
         // 2. Get file URL from payload
-        const { file_url } = await req.json();
-        if (!file_url) {
-            return Response.json({ error: 'No file URL provided' }, { status: 400 });
-        }
-
-        // 3. Fetch the file
-        const fileRes = await fetch(file_url);
-        if (!fileRes.ok) {
-            throw new Error(`Failed to fetch file: ${fileRes.statusText}`);
-        }
-        const arrayBuffer = await fileRes.arrayBuffer();
-        const data = new Uint8Array(arrayBuffer);
-
-        // 4. Parse Workbook
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        
-        // Get headers (first row) to map columns safely
-        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        const { file_uri } = await req.json();
+        if (typeof file_uri !== 'string' || !file_uri) return Response.json({error:'Upload required'}, {status:400});
+        const {signed_url} = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({file_uri,expires_in:60});
+        const fileRes = await fetch(signed_url,{signal:AbortSignal.timeout(20000)});
+        if (!fileRes.ok) return Response.json({error:'File unavailable'}, {status:400});
+        const jsonData = await workbookRows(await fileRes.arrayBuffer());
         if (jsonData.length === 0) {
             return Response.json({ message: 'Empty file' });
         }
@@ -158,4 +144,4 @@ export default Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

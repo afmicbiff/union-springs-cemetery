@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { z } from 'npm:zod@3.24.2';
+import { z } from 'npm:zod@4.6.7';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const user = await base44.auth.me();
@@ -37,7 +37,9 @@ Deno.serve(async (req) => {
                 notes: z.string().optional().nullable(),
             })
         });
-        const { id, data } = Schema.parse(body);
+        const parsed = Schema.safeParse(body);
+        if (!parsed.success) return Response.json({error:'Invalid plot details'}, {status:400});
+        const { id, data } = parsed.data;
 
         // Get old data for comparison
         // Note: .get() might throw if not found, usually returns object
@@ -110,4 +112,4 @@ Deno.serve(async (req) => {
         } catch (_) {}
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

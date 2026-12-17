@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { jsPDF } from 'npm:jspdf@2.5.1';
+import { jsPDF } from 'npm:jspdf@4.2.1';
 
 function drawCertificate(doc, { plot, reservation, adminSigner }) {
   // Header
@@ -91,7 +91,7 @@ function drawCertificate(doc, { plot, reservation, adminSigner }) {
   doc.text('Union Springs Cemetery Association • Shongaloo, Louisiana', 105, 276, { align: 'center' });
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const payload = await req.json();
@@ -159,4 +159,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

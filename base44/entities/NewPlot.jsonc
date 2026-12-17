@@ -81,7 +81,21 @@
     },
     "assigned_admin_email": {
       "type": "string",
-      "description": "Email of the admin responsible for this plot's reservation"
+      "description": "Email of the admin responsible for this plot's reservation",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "required": [

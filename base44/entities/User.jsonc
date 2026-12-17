@@ -1,6 +1,37 @@
 {
   "name": "User",
   "type": "object",
-  "properties": {},
+  "properties": {
+    "employee_id": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
+    },
+    "member_id": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
+    },
+    "is_authenticated": {
+      "type": "boolean",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
+    }
+  },
   "required": []
 }

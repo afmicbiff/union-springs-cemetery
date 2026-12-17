@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { z } from 'npm:zod@3.24.2';
+import { z } from 'npm:zod@4.6.7';
 
 // Simple IP-based rate limiting (best-effort in-memory)
 const RATE_LIMITS = { perMinute: 10, perHour: 100 };
@@ -39,7 +39,7 @@ function sanitizeOutput(raw, fallbackQuery) {
   return out;
 }
 
-export default Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         // Handle preflight
@@ -116,7 +116,7 @@ User Query: "${'${'}query{'}'}"`;
     required: ['filters','related_suggestions']
 };
 
-const raw = await base44.integrations.Core.InvokeLLM({
+const raw = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt,
     add_context_from_internet: false,
     response_json_schema: responseSchema
@@ -136,4 +136,4 @@ const raw = await base44.integrations.Core.InvokeLLM({
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

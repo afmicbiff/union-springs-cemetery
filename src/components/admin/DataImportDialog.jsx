@@ -29,12 +29,12 @@ export default function DataImportDialog() {
 
         try {
             // 1. Upload File
-            const uploadRes = await base44.integrations.Core.UploadFile({ file });
-            if (!uploadRes.file_url) throw new Error("Upload failed");
+            const uploadRes = await base44.integrations.Core.UploadPrivateFile({ file });
+            if (!uploadRes.file_uri) throw new Error("Upload failed");
 
             // 2. Call Backend Function
             const importRes = await base44.functions.invoke('importPlotsFromFile', { 
-                file_url: uploadRes.file_url 
+                file_uri: uploadRes.file_uri 
             });
 
             if (importRes.data.error) {
@@ -70,7 +70,7 @@ export default function DataImportDialog() {
                 <DialogHeader>
                     <DialogTitle>Import Cemetery Data</DialogTitle>
                     <DialogDescription>
-                        Upload an Excel (.xlsx, .xls) or CSV file to import or update plots.
+                        Upload an Excel (.xlsx) or CSV file to import or update plots.
                     </DialogDescription>
                 </DialogHeader>
                 
@@ -86,7 +86,7 @@ export default function DataImportDialog() {
                     <div className="border-2 border-dashed border-stone-200 rounded-lg p-6 flex flex-col items-center justify-center text-center hover:bg-stone-50 transition-colors cursor-pointer relative">
                         <input 
                             type="file" 
-                            accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                            accept=".csv,.xlsx"
                             onChange={handleFileChange}
                             className="absolute inset-0 opacity-0 cursor-pointer"
                             disabled={isUploading}

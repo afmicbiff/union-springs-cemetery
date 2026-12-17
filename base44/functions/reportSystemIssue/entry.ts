@@ -43,23 +43,24 @@ function getShortTitle(category, summary) {
   return trimString(summary || titles[category] || 'System issue', 120);
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const payload = await req.json().catch(() => ({}));
     const nowIso = new Date().toISOString();
     const user = await base44.auth.me().catch(() => null);
-    const sourceIp = trimString(req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || '', 120).split(',')[0].trim();
+    if (!user?.id) return Response.json({error:'Unauthorized'}, {status:401});
+    const sourceIp = null;
 
     const category = ALLOWED_CATEGORIES.has(payload?.category) ? payload.category : 'system_issue';
-    const severity = ALLOWED_SEVERITIES.has(payload?.severity) ? payload.severity : 'medium';
+    const severity = user.role !== 'admin' ? 'low' : ALLOWED_SEVERITIES.has(payload?.severity) ? payload.severity : 'medium';
     const summary = trimString(payload?.summary || payload?.message, 1200);
     const route = trimString(payload?.route, 250);
     const stack = trimString(payload?.stack, 6000);
-    const autoFixAttempted = payload?.auto_fix_attempted === true;
+    const autoFixAttempted = user.role === 'admin' && payload?.auto_fix_attempted === true;
     const autoFixSummary = trimString(payload?.auto_fix_summary || payload?.auto_fix_action, 600);
     const details = {
-      ...toSafeObject(payload?.details),
+      reporter_id: user.id,
       source_ip: sourceIp || null,
       user_agent: trimString(payload?.user_agent || req.headers.get('user-agent'), 500),
       user_email: user?.email || null,
@@ -71,18 +72,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'summary is required' }, { status: 400 });
     }
 
-    const recentLogs = await base44.asServiceRole.entities.SystemIssueLog.list('-updated_date', 50);
-    const recentWindow = Date.now() - RATE_LIMIT_WINDOW_MS;
-    const recentFromIp = (recentLogs || []).filter((log) => {
-      const detectedAt = new Date(log.last_seen_at || log.detected_at || log.created_date || 0).getTime();
-      return details.source_ip && log?.details?.source_ip === details.source_ip && detectedAt >= recentWindow;
-    });
-
-    if (recentFromIp.length >= RATE_LIMIT_MAX) {
+    const recent = await base44.asServiceRole.entities.SystemIssueLog.filter({'details.reporter_id':user.id,updated_date:{$gte:new Date(Date.now()-RATE_LIMIT_WINDOW_MS).toISOString()}}, '-updated_date', RATE_LIMIT_MAX);
+    if (recent.reduce((n, row) => n + (row.occurrence_count || 1), 0) >= RATE_LIMIT_MAX) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 
-    const fingerprint = makeFingerprint({ category, route, summary });
+    const fingerprint = makeFingerprint({ category, route, summary: user.id + ':' + summary });
     const fingerprintMatches = await base44.asServiceRole.entities.SystemIssueLog.filter({ fingerprint }, '-updated_date', 5);
     const recentMatch = (fingerprintMatches || []).find((log) => {
       const lastSeen = new Date(log.last_seen_at || log.detected_at || log.created_date || 0).getTime();
@@ -177,4 +172,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

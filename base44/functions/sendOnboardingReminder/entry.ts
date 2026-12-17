@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         
@@ -61,7 +61,7 @@ HR Team
         `.trim();
 
         // Send email
-        await base44.integrations.Core.SendEmail({
+        await base44.asServiceRole.integrations.Core.SendEmail({
             to: employee.email,
             subject: "Action Required: Outstanding Onboarding Items",
             body: body
@@ -76,4 +76,4 @@ HR Team
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

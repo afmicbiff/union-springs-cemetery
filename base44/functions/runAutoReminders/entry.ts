@@ -1,19 +1,16 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 
-export default Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         
         // Authenticate user
         const user = await base44.auth.me().catch(() => null);
-        const expectedSecret = Deno.env.get('AUTO_REMINDERS_JOB_SECRET') || '';
-        const providedSecret = req.headers.get('x-job-secret') || new URL(req.url).searchParams.get('job_secret') || '';
-        const authorizedBySecret = expectedSecret && providedSecret && providedSecret === expectedSecret;
-        if (!user && !authorizedBySecret) { return Response.json({ error: 'Unauthorized' }, { status: 401 }); }
-        if (user && user.role !== 'admin') { return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 }); }
+        if (user?.role !== 'admin') return Response.json({error:'Forbidden'}, {status:403});
 
+        if ((await req.json().catch(()=>({}))).validateOnly === true) return Response.json({authorized:true});
         // Get all employees
-        const employees = await base44.entities.Employee.list({ limit: 1000 });
+        const employees = await base44.entities.Employee.list('-created_date', 1000);
         
         const checklistMandatory = [
             "Form I-9", 
@@ -41,7 +38,7 @@ export default Deno.serve(async (req) => {
 
             // Send Email
             try {
-                await base44.integrations.Core.SendEmail({
+                await base44.asServiceRole.integrations.Core.SendEmail({
                     to: emp.email,
                     subject: "Action Required: Complete Your Onboarding - Union Springs Cemetery",
                     body: `
@@ -82,4 +79,4 @@ export default Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

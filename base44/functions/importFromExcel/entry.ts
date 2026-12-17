@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
-import * as XLSX from 'npm:xlsx@0.18.5';
+import {workbookRows} from '../../shared/workbook.ts';
 
 const ADMIN_ROLES = ['admin', 'President', 'Vice President', 'Legal', 'Treasurer', 'Secretary', 'Caretaker', 'Administrator'];
 
@@ -94,7 +94,7 @@ function parseCell(raw) {
   };
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -111,20 +111,7 @@ Deno.serve(async (req) => {
       // Fetch and parse XLSX
       const resp = await fetch(file_url);
       const buf = await resp.arrayBuffer();
-      const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      
-      // Get all cell values
-      const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
-      for (let r = range.s.r; r <= range.e.r; r++) {
-        for (let c = range.s.c; c <= range.e.c; c++) {
-          const addr = XLSX.utils.encode_cell({ r, c });
-          const cell = ws[addr];
-          if (cell && cell.v) {
-            allCellValues.push(String(cell.v));
-          }
-        }
-      }
+      allCellValues = (await workbookRows(buf)).flat().filter(Boolean).map(String);
     } else if (inputRows && Array.isArray(inputRows)) {
       for (const row of inputRows) {
         for (const val of Object.values(row)) {
@@ -217,4 +204,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

@@ -11,11 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sparkles, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
 import { format } from 'date-fns';
+import DeceasedPhoto from '@/components/admin/DeceasedPhoto';
 
 export default function DeceasedEditDialog({ isOpen, onClose, deceased, mode = 'edit' }) {
     const queryClient = useQueryClient();
     const [formData, setFormData] = useState({});
     const [isGenerating, setIsGenerating] = useState(false);
+    const [uploading, setUploading] = useState(false);
 
     useEffect(() => {
         if (deceased) {
@@ -177,26 +179,8 @@ export default function DeceasedEditDialog({ isOpen, onClose, deceased, mode = '
 
         setIsGenerating(true);
         try {
-            const prompt = `Write a respectful, warm, and professional obituary for ${formData.first_name} ${formData.last_name}
-            ${formData.family_name ? `(née ${formData.family_name})` : ''}.
-            Born: ${formData.date_of_birth || 'Unknown'}
-            Died: ${formData.date_of_death || 'Unknown'}
-            ${formData.veteran_status ? 'They were a veteran.' : ''}
-            Key details/Life events: ${formData.notes || 'No specific details provided, please write a general template.'}
-            
-            Format the output as plain text paragraphs.`;
-
-            const res = await base44.integrations.Core.InvokeLLM({
-                prompt: prompt,
-                add_context_from_internet: false
-            });
-
-            // InvokeLLM returns a string directly if no schema provided, or we might need to parse it if it returns an object.
-            // The documentation says "returns a string" if schema not specified.
-            // But wait, the integration definition says "returns a dict (so no need to parse it), otherwise returns a string."
-            // Let's assume string for now or check response type.
-            
-            const obitText = typeof res === 'string' ? res : (res.content || res.result || JSON.stringify(res));
+            const {first_name,last_name,family_name,date_of_birth,date_of_death,veteran_status,notes}=formData;
+            const {data:obitText}=await base44.functions.invoke('adminDrafts',{kind:'obituary',context:{first_name,last_name,family_name,date_of_birth,date_of_death,veteran_status,notes}});
             
             handleChange('obituary', obitText);
             toast.success("Draft obituary generated");
@@ -212,6 +196,7 @@ export default function DeceasedEditDialog({ isOpen, onClose, deceased, mode = '
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (uploading || saveMutation.isPending) return;
         if (hasDateErrors) {
             toast.error("Please fix the date errors before saving.");
             return;
@@ -227,6 +212,7 @@ export default function DeceasedEditDialog({ isOpen, onClose, deceased, mode = '
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 py-4">
+                    {deceased?.entity_type !== 'plot' && <DeceasedPhoto uri={formData.portrait_uri} busy={uploading || saveMutation.isPending} setBusy={setUploading} onChange={uri=>handleChange('portrait_uri',uri)}/> }
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="first_name">First Name *</Label>
@@ -402,7 +388,7 @@ export default function DeceasedEditDialog({ isOpen, onClose, deceased, mode = '
                     
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-                        <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white" disabled={saveMutation.isPending || hasDateErrors}>
+                        <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white" disabled={uploading || saveMutation.isPending || hasDateErrors}>
                             {saveMutation.isPending ? "Saving..." : "Save Record"}
                         </Button>
                     </DialogFooter>

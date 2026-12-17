@@ -66,23 +66,8 @@ const AIAnalystAssistant = memo(function AIAnalystAssistant({
     setLoading(true);
     try {
       const contextPrompt = buildContextPrompt();
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a security analyst assistant. Create a concise executive summary of the following security context. Focus on: key risks, business impact, and urgency. Keep it under 200 words.
-
-${contextPrompt}
-
-Provide a clear, non-technical executive summary suitable for leadership.`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            executive_summary: { type: 'string' },
-            risk_level: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
-            key_points: { type: 'array', items: { type: 'string' } },
-            recommended_priority: { type: 'string' }
-          }
-        }
-      });
-      setSummary(result);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'brief',context:{contextPrompt}});
+      setSummary(data);
     } catch (e) { toast.error('Failed to generate summary'); }
     finally { setLoading(false); }
   }, [buildContextPrompt]);
@@ -94,34 +79,8 @@ Provide a clear, non-technical executive summary suitable for leadership.`,
       const availableHunts = hunts.map(h => ({ name: h.name, type: h.hunt_type, hypothesis: h.hypothesis }));
       const availablePlaybooks = playbooks.map(p => ({ name: p.name, scenario: p.scenario_type, severity: p.severity }));
       
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a security analyst assistant. Based on the current security context, suggest relevant follow-up actions.
-
-Current Context:
-${contextPrompt}
-
-Available Threat Hunts:
-${JSON.stringify(availableHunts, null, 2)}
-
-Available Playbooks:
-${JSON.stringify(availablePlaybooks, null, 2)}
-
-Suggest:
-1. Which existing hunts would be valuable to run based on this context
-2. Which playbooks might be relevant for investigation
-3. New hunt ideas that could uncover related threats
-4. Additional IOCs or indicators to search for`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            recommended_hunts: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, reason: { type: 'string' } } } },
-            recommended_playbooks: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, reason: { type: 'string' } } } },
-            new_hunt_ideas: { type: 'array', items: { type: 'object', properties: { hypothesis: { type: 'string' }, hunt_type: { type: 'string' }, rationale: { type: 'string' } } } },
-            iocs_to_search: { type: 'array', items: { type: 'string' } }
-          }
-        }
-      });
-      setSuggestions(result);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'followUp',context:{contextPrompt,availableHunts,availablePlaybooks}});
+      setSuggestions(data);
     } catch (e) { toast.error('Failed to generate suggestions'); }
     finally { setLoading(false); }
   }, [buildContextPrompt, hunts, playbooks]);
@@ -130,16 +89,8 @@ Suggest:
     setLoading(true);
     try {
       const contextPrompt = buildContextPrompt();
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a security analyst assistant. Draft a formal incident report based on the following context. Include sections for: Executive Summary, Timeline, Technical Details, Impact Assessment, Recommendations, and Next Steps.
-
-${contextPrompt}
-
-${customPrompt ? `Additional analyst notes: ${customPrompt}` : ''}
-
-Format the report in Markdown with clear sections and bullet points where appropriate.`
-      });
-      setReportDraft(result);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'incident',context:{contextPrompt,customPrompt}});
+      setReportDraft(data);
     } catch (e) { toast.error('Failed to generate report'); }
     finally { setLoading(false); }
   }, [buildContextPrompt, customPrompt]);

@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { scanDocument } from '../../shared/documentScan.ts';
 
 async function scanFileFromUri(base44, fileUri, context, user, req) {
-  const { clean, threats, scanJson } = await scanDocument(base44, fileUri);
+  const { clean, threats, scanJson } = await scanDocument(base44.asServiceRole, fileUri);
   const ip = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || '';
   const ua = req.headers.get('user-agent') || '';
 

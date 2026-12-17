@@ -1,25 +1,20 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { differenceInMinutes, differenceInHours, parseISO } from 'npm:date-fns@3.6.0';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         
         // Admin or system-only authorization
         const user = await base44.auth.me().catch(() => null);
-        const expectedSecret = Deno.env.get('EVENT_REMINDERS_JOB_SECRET') || '';
-        const providedSecret = req.headers.get('x-job-secret') || new URL(req.url).searchParams.get('job_secret') || '';
-        const authorizedBySecret = expectedSecret && providedSecret && providedSecret === expectedSecret;
-        if (!user && !authorizedBySecret) {
-          return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (user && user.role !== 'admin') {
+        if (user?.role !== 'admin') {
           return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
         }
         
+        if ((await req.json().catch(()=>({}))).validateOnly === true) return Response.json({authorized:true});
         // Use service role to access all events and employees
-        const events = await base44.asServiceRole.entities.Event.list({ limit: 1000 });
-        const employees = await base44.asServiceRole.entities.Employee.list({ limit: 1000 });
+        const events = await base44.asServiceRole.entities.Event.list('-created_date', 1000);
+        const employees = await base44.asServiceRole.entities.Employee.list('-created_date', 1000);
         
         const now = new Date();
         const updates = [];
@@ -105,7 +100,7 @@ Deno.serve(async (req) => {
                     
                     for (const attendee of attendees) {
                         if (attendee.email) {
-                            emails.push(base44.integrations.Core.SendEmail({
+                            emails.push(base44.asServiceRole.integrations.Core.SendEmail({
                                 to: attendee.email,
                                 subject: `Reminder: ${event.title} in ${alertType}`,
                                 body: `Hello ${attendee.first_name},\n\nThis is a reminder that the event "${event.title}" is scheduled to begin in ${alertType} (${event.start_time}).\n\n- Union Springs Admin`
@@ -118,7 +113,7 @@ Deno.serve(async (req) => {
                 if (event.external_attendees && event.external_attendees.length > 0) {
                     for (const guest of event.external_attendees) {
                          if (guest.email && guest.status !== 'declined') {
-                            emails.push(base44.integrations.Core.SendEmail({
+                            emails.push(base44.asServiceRole.integrations.Core.SendEmail({
                                 to: guest.email,
                                 subject: `Event Reminder: ${event.title}`,
                                 body: `Hello ${guest.name},\n\nThis is a friendly reminder that the event "${event.title}" is scheduled for ${new Date(event.start_time).toLocaleString()}.\n\nWe look forward to seeing you.\n\nUnion Springs Cemetery\n(555) 123-4567`
@@ -141,4 +136,4 @@ Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

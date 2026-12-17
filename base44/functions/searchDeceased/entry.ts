@@ -21,7 +21,7 @@ async function getPreparedDataset(key, loader, mapper) {
   return datasetCache[key];
 }
 
-export default Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const { 
@@ -87,7 +87,7 @@ export default Deno.serve(async (req) => {
         };
 
         // Map Deceased to Unified Record Schema
-        const mapDeceasedToRecord = (d) => {
+        const mapDeceasedToRecord = ({ documents, portrait_uri, ...d }) => {
             const record = {
                 ...d,
                 entity_type: 'deceased',
@@ -311,4 +311,4 @@ export default Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

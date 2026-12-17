@@ -14,50 +14,8 @@ export default function AiAnalyticsPanel({ metrics }) {
     setAiError(null);
     setAiResult(null);
     try {
-      const flags = [];
-      if (metrics?.payloadBytes > 1.5 * 1024 * 1024) flags.push("Payload large");
-      if (metrics?.requestCount > 50) flags.push("Many requests");
-      if (metrics?.lcp > 2500) flags.push("LCP slow");
-      if (metrics?.cls > 0.1) flags.push("CLS high");
-      if (metrics?.inp > 200) flags.push("INP slow");
-
-      const prompt = `You are an expert React performance engineer working on a Base44 (React + Tailwind + React Query) app.\n\nGovernance rules to enforce strictly:\n- Performance-first: minimize payload, defer non-critical work.\n- Data discipline: bounded queries, pagination, field selection, request cancellation.\n- Rendering discipline: memoization, avoid derived state, virtualize large lists.\n- Network: batch calls, dedupe, cache correctly.\n- Asset: lazy-load heavy assets.\n- Layout: prevent CLS.\n- Web Vitals: LCP < 2.5s, CLS < 0.1, INP < 200ms.\n\nGiven current metrics and flags, list prioritized issues with actionable fixes and minimal code snippets tailored to Base44 (use base44 SDK, @tanstack/react-query, AbortController signal from queryFn).\n\nMetrics JSON: ${JSON.stringify(metrics || {})}\nFlags: ${flags.join(", ") || "none"}\n\nOutput strict JSON: {\n  "global_prompt": string,\n  "issues": [{\n    "title": string,\n    "severity": "low"|"medium"|"high"|"critical",\n    "summary": string,\n    "root_cause": string,\n    "fixes": string[],\n    "code_suggestion": {"language":"js"|"jsx","snippet": string}\n  }]\n}`;
-
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        add_context_from_internet: false,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            global_prompt: { type: "string" },
-            issues: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  severity: { type: "string" },
-                  summary: { type: "string" },
-                  root_cause: { type: "string" },
-                  fixes: { type: "array", items: { type: "string" } },
-                  code_suggestion: {
-                    type: "object",
-                    properties: {
-                      language: { type: "string" },
-                      snippet: { type: "string" }
-                    }
-                  }
-                },
-                required: ["title", "severity", "summary", "fixes"]
-              }
-            }
-          },
-          required: ["issues"]
-        }
-      });
-
-      const payload = res?.data ?? res;
-      setAiResult(payload);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'performance',context:{metrics}});
+      setAiResult(data);
     } catch (e) {
       setAiError(e?.message || "AI analysis failed");
     } finally {

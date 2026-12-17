@@ -1,14 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { jsPDF } from 'npm:jspdf@2.5.1';
-
-async function pngToBase64(url) {
-  const res = await fetch(url);
-  const buf = new Uint8Array(await res.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < buf.byteLength; i++) binary += String.fromCharCode(buf[i]);
-  const b64 = btoa(binary);
-  return `data:image/png;base64,${b64}`;
-}
+import { jsPDF } from 'npm:jspdf@4.2.1';
+import { scanBlob } from '../../shared/documentScan.ts';
 
 function drawCertificateWithSignature(doc, { plot, reservation, signatureDataUrl }) {
   // Header
@@ -96,17 +88,17 @@ function drawCertificateWithSignature(doc, { plot, reservation, signatureDataUrl
   doc.text('Union Springs Cemetery Association • Shongaloo, Louisiana', 105, 276, { align: 'center' });
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const payload = await req.json();
-    const { reservationId, userSignatureFileUri } = payload || {};
-    if (!reservationId || !userSignatureFileUri) {
-      return Response.json({ error: 'reservationId and userSignatureFileUri are required' }, { status: 400 });
-    }
-
+    const { reservationId, signature } = payload || {};
+    if (typeof reservationId !== 'string' || !reservationId || typeof signature !== 'string' || signature.length > 500000 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(signature)) return Response.json({error:'A drawn signature is required'}, {status:400});
+    const bytes = Uint8Array.from(atob(signature.slice(22)), c=>c.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    if (bytes.length < 33 || view.getUint32(12)!==0x49484452 || view.getUint32(16)>2048 || view.getUint32(20)>1024) return Response.json({error:'Invalid image'}, {status:400});
     // Load reservation and plot
     const rList = await base44.asServiceRole.entities.NewPlotReservation.filter({ id: reservationId }, null, 1);
     const reservation = rList?.[0];
@@ -127,9 +119,8 @@ Deno.serve(async (req) => {
       plot = pList?.[0] || null;
     }
 
-    // Get signature as base64
-    const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: userSignatureFileUri, expires_in: 300 });
-    const sigDataUrl = await pngToBase64(signed_url);
+    if (!(await scanBlob(new Blob([bytes],{type:'image/png'}))).clean) return Response.json({error:'Unsafe image'}, {status:400});
+    const sigDataUrl = signature;
 
     // Create PDF
     const doc = new jsPDF();
@@ -159,4 +150,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

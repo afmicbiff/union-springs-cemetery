@@ -15,16 +15,8 @@ const AIInsights = memo(function AIInsights({ params, summaryInput }) {
     setResult(null);
     
     try {
-      const prompt = `You are an analytics expert. Generate a concise executive summary, notable trends, and prioritized actions. If predictive report, forecast next 3 periods.
-Return markdown sections with headers: Summary, Trends, Risks, Opportunities, Recommendations.
-Params: ${JSON.stringify(params)}
-Data: ${JSON.stringify(summaryInput)}`;
-
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        add_context_from_internet: false,
-      });
-      setResult(res?.data || res);
+      const {data}=await base44.functions.invoke('adminDrafts',{kind:'analytics',context:{params,summaryInput}});
+      setResult(data);
     } catch (e) {
       setError(e?.message || "AI analysis failed. Please try again.");
     } finally {

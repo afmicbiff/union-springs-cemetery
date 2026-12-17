@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { format } from 'npm:date-fns@3.6.0';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const { title, type, start_time, end_time, description, recurrence, recurrence_end_date, recurrence_count, attendee_ids, external_attendees, reminders_sent } = await req.json();
@@ -10,6 +10,7 @@ Deno.serve(async (req) => {
         if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
         if (user.role !== 'admin') return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
 
+        if (!title || !Number.isFinite(Date.parse(start_time)) || !type) return Response.json({error:'Missing event details'},{status:400});
         // 1. Create the Event
         const newEvent = await base44.entities.Event.create({
             title,
@@ -36,12 +37,11 @@ Deno.serve(async (req) => {
         });
 
         const formattedDate = format(new Date(start_time), "PPPP 'at' p");
-        const host = req.headers.get("host"); // e.g. base44-app-id.deno.dev
-        const rsvpBaseUrl = `https://${host}/functions/handleEventRSVP`;
+        const rsvpBaseUrl = 'https://union-springs-cemetery-b5f281d5.base44.app/functions/handleEventRSVP';
 
         // 2. Send Notifications to Internal Attendees (Employees)
         if (attendee_ids && attendee_ids.length > 0) {
-            const allEmployees = await base44.asServiceRole.entities.Employee.list({ limit: 1000 });
+            const allEmployees = await base44.asServiceRole.entities.Employee.list('-created_date', 1000);
             const attendees = allEmployees.filter(emp => attendee_ids.includes(emp.id));
             const formattedDate = format(new Date(start_time), "PPPP 'at' p");
 
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
                 if (!attendee.email) return;
 
                 // Email
-                return base44.integrations.Core.SendEmail({
+                return base44.asServiceRole.integrations.Core.SendEmail({
                     to: attendee.email,
                     subject: `New Event Invitation: ${title}`,
                     body: `Hello ${attendee.first_name},
@@ -88,10 +88,12 @@ Union Springs Cemetery Admin`
              const externalPromises = external_attendees.map(async (guest) => {
                 if (!guest.email) return;
 
-                const acceptLink = `${rsvpBaseUrl}?id=${newEvent.id}&email=${encodeURIComponent(guest.email)}&status=accepted`;
-                const declineLink = `${rsvpBaseUrl}?id=${newEvent.id}&email=${encodeURIComponent(guest.email)}&status=declined`;
+                const token = crypto.randomUUID();
+                await base44.entities.EventInvite.create({token, event_id:newEvent.id,email:guest.email,used:false,expires:Date.parse(start_time)});
+                const acceptLink = `${rsvpBaseUrl}?token=${token}&status=accepted`;
+                const declineLink = `${rsvpBaseUrl}?token=${token}&status=declined`;
 
-                return base44.integrations.Core.SendEmail({
+                return base44.asServiceRole.integrations.Core.SendEmail({
                     to: guest.email,
                     subject: `Event Invitation: ${title}`,
                     body: `Hello ${guest.name || 'Guest'},
@@ -132,4 +134,4 @@ Union Springs Cemetery Admin`
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

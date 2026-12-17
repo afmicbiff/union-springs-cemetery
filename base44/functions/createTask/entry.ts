@@ -1,9 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const taskData = await req.json();
+        if (!taskData?.title) return Response.json({error:'Task title required'},{status:400});
 
         // Clean up data
         if (!taskData.assignee_id || taskData.assignee_id === "unassigned") {
@@ -39,7 +40,7 @@ Deno.serve(async (req) => {
                 const employees = await base44.asServiceRole.entities.Employee.filter({ id: task.assignee_id }, null, 1);
                 const recipient = employees?.[0];
                 if (recipient?.email) {
-                    await base44.integrations.Core.SendEmail({
+                    await base44.asServiceRole.integrations.Core.SendEmail({
                         to: recipient.email,
                         subject: `New Task Assigned: ${task.title}`,
                         body: `Hello ${recipient.first_name},
@@ -73,7 +74,7 @@ Union Springs Cemetery Management`
                 const members = await base44.asServiceRole.entities.Member.filter({ id: task.member_id }, null, 1);
                 const m = members?.[0];
                 if (m?.email_primary) {
-                    await base44.integrations.Core.SendEmail({
+                    await base44.asServiceRole.integrations.Core.SendEmail({
                         to: m.email_primary,
                         subject: `New Task Assigned: ${task.title}`,
                         body: `Hello ${m.first_name || 'Member'},
@@ -113,4 +114,4 @@ Union Springs Cemetery Management`
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

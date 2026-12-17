@@ -1,69 +1,19 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-
-Deno.serve(async (req) => {
-    try {
-        const url = new URL(req.url);
-        const eventId = url.searchParams.get('id');
-        const email = url.searchParams.get('email');
-        const status = url.searchParams.get('status');
-
-        if (!eventId || !email || !status) {
-            return new Response("Missing parameters", { status: 400 });
-        }
-
-        const base44 = createClientFromRequest(req);
-        
-        // Use service role to ensure we can update the event even if the user isn't logged in
-        // (This function is accessed via public email link)
-        const event = await base44.asServiceRole.entities.Event.get(eventId);
-
-        if (!event) {
-            return new Response("Event not found", { status: 404 });
-        }
-
-        const externalAttendees = event.external_attendees || [];
-        const attendeeIndex = externalAttendees.findIndex(a => a.email === email);
-
-        if (attendeeIndex === -1) {
-            return new Response("Attendee not found in this event", { status: 404 });
-        }
-
-        // Update status
-        externalAttendees[attendeeIndex].status = status;
-
-        await base44.asServiceRole.entities.Event.update(eventId, {
-            external_attendees: externalAttendees
-        });
-
-        // Return a nice HTML response
-        const html = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>RSVP Confirmed</title>
-                <style>
-                    body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f5f5f4; color: #1c1917; }
-                    .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); text-align: center; max-width: 400px; }
-                    h1 { color: ${status === 'accepted' ? '#0f766e' : '#78350f'}; margin-bottom: 1rem; }
-                    p { color: #57534e; }
-                </style>
-            </head>
-            <body>
-                <div class="card">
-                    <h1>${status === 'accepted' ? 'Accepted!' : 'Declined'}</h1>
-                    <p>You have successfully <strong>${status}</strong> the invitation for:</p>
-                    <p style="font-weight: bold; margin: 1.5rem 0;">${event.title}</p>
-                    <p>Thank you for your response.</p>
-                </div>
-            </body>
-            </html>
-        `;
-
-        return new Response(html, {
-            headers: { "Content-Type": "text/html" }
-        });
-
-    } catch (error) {
-        return new Response("Error processing RSVP: " + error.message, { status: 500 });
-    }
-});
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
+export default async function(req) {
+  const params = new URL(req.url).searchParams;
+  const token = params.get('token');
+  const status = params.get('status');
+  const invalid = () => new Response('Invalid, expired or already used invitation.',{status:400});
+  if (!/^[a-f0-9-]{36}$/.test(token || '') || !['accepted','declined'].includes(status)) return invalid();
+  const db = createClientFromRequest(req).asServiceRole.entities;
+  const [invite] = await db.EventInvite.filter({token,used:false},'-created_date',1);
+  if (!invite || !(invite.expires > Date.now())) return invalid();
+  const [event] = await db.Event.filter({id:invite.event_id},'-created_date',1);
+  if (!event?.external_attendees?.some(a=>a.email===invite.email)) return invalid();
+  if (req.method === 'GET') return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Union Springs Cemetery</title><h1>Confirm attendance</h1><form method="post"><button>${status==='accepted'?'Accept invitation':'Decline invitation'}</button></form>`,{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'",'Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
+  if (req.method !== 'POST') return invalid();
+  const claim = await db.EventInvite.updateMany({id:invite.id, token, used:false},{$set:{used:true}});
+  if (claim.updated !== 1) return invalid();
+  await db.Event.update(event.id,{external_attendees:event.external_attendees.map(a=>a.email===invite.email?{...a,status}:a)});
+  return new Response(status==='accepted'?'Invitation accepted. Thank you.':'Invitation declined. Thank you.');
+}

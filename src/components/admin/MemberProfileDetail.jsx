@@ -42,10 +42,7 @@ function MemberProfileDetail({ member, onEdit, onClose, isDialog = false }) {
     const handleViewDoc = async (doc) => {
         const toastId = toast.loading("Opening document...");
         try {
-            const res = await base44.integrations.Core.CreateFileSignedUrl({ 
-                file_uri: doc.file_uri,
-                expires_in: 60 
-            });
+            const {data:res} = await base44.functions.invoke('getSafeFileDownload',{file_uri:doc.file_uri});
             if (res.signed_url) {
                 window.open(res.signed_url, '_blank');
                 toast.dismiss(toastId);

@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { addDays, format } from 'npm:date-fns@3.6.0';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const { memberIds, actionType, config } = await req.json();
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
             try {
                 if (actionType === 'send_email') {
                     if (member.email_primary) {
-                        await base44.integrations.Core.SendEmail({
+                        await base44.asServiceRole.integrations.Core.SendEmail({
                             to: member.email_primary,
                             subject: config.subject,
                             body: config.body.replace('{{first_name}}', member.first_name || 'Member').replace('{{last_name}}', member.last_name || '')
@@ -95,4 +95,4 @@ Deno.serve(async (req) => {
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

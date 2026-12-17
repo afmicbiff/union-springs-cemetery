@@ -1,10 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { format } from 'npm:date-fns@3.6.0';
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         const { id } = await req.json();
+        if (typeof id !== 'string' || !id) return Response.json({error:'Event required'},{status:400});
 
         const user = await base44.auth.me();
         if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -53,7 +54,7 @@ Deno.serve(async (req) => {
 
                 if (!attendee.email) return;
 
-                return base44.integrations.Core.SendEmail({
+                return base44.asServiceRole.integrations.Core.SendEmail({
                     to: attendee.email,
                     subject: `Event Cancelled: ${eventToDelete.title}`,
                     body: `Hello ${attendee.first_name},
@@ -91,4 +92,4 @@ Union Springs Cemetery Admin`
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}
